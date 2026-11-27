@@ -31,5 +31,6 @@ int native_accept(int sock_fd, std::string *peer_addr, uint16_t *peer_port);
 void native_wait_multiple(const std::vector<int> &read_fds, const std::vector<int> &write_fds, int timeout_ms);
 AddrFamily get_addr_family(std::string ip);
 uint32_t native_parse_ipv4(std::string ip);
+AddrFamily get_ip6_bytes(const std::string &ip, uint8_t *buf); // 16 bytes ipv6 bytes
 
 }

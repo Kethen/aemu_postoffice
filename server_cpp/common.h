@@ -3,6 +3,9 @@
 
 #include <string>
 
+#define ARRAY_SIZE(a) (sizeof(a) / sizeof(a[0]))
+#define STR(s) #s
+
 namespace aemu_postoffice_server {
 
 class Buffer{
