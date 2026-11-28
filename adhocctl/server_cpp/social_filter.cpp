@@ -42,6 +42,11 @@ bool parse_social_filter_from_json(std::string path, struct social_filter &out){
 	}
 
 	for (auto const &censor_string : censor_strings.value()){
+		if (!censor_string.is_string()){
+			LOG("%s: censor_strings contains non string element\n", __func__);
+			out.censor_strings.clear();
+			return false;
+		}
 		out.censor_strings.insert(censor_string);
 	}
 
@@ -88,7 +93,7 @@ std::string social_filter::censor_string(const std::string &in){
 			char *ret_lowered = ret_lowered_buf.get_buf();
 			ret_lowered[ret.size()] = '\0';
 
-			for (int i = 0;i < in.size();i++){
+			for (int i = 0;i < ret.size();i++){
 				ret_lowered[i] = tolower(ret_bytes[i]);
 			}
 
