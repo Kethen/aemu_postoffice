@@ -310,6 +310,7 @@ int main(int argc, char **argv){
 			}
 
 			if (banlist_changed){
+				aemu_postoffice_server::LOG_TS("banlist change detected\n");
 				banlist = new_banlist;
 				if (adhocctl_server != NULL){
 					const std::lock_guard<std::mutex> guard(adhocctl_mutex);
@@ -318,6 +319,7 @@ int main(int argc, char **argv){
 			}
 
 			if (social_filter_changed){
+				aemu_postoffice_server::LOG_TS("social filter change detected\n");
 				social_filter = new_social_filter;
 				if (adhocctl_server != NULL){
 					const std::lock_guard<std::mutex> guard(adhocctl_mutex);
