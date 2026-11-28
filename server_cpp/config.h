@@ -84,6 +84,12 @@ struct config {
 	// message sent to client when messages are sent too often
 	std::string adhocctl_chat_slow_down_message = "You are sending messages too often, please slow down :)";
 
+	// whether chat messages are relayed to players
+	bool adhocctl_enable_chat = false;
+
+	// message sent to client when chat is globally disabled
+	std::string adhocctl_chat_disabled_message = "Chat is disabled";
+
 	// -- http status page settings --
 	// http port serving the status page
 	int http_status_server_port = 8888;

@@ -193,6 +193,11 @@ bool Client::should_send_and_filter_chat(std::string &msg){
 	}
 	last_chat_message_send = now;
 
+	if (!config->adhocctl_enable_chat){
+		chat("Server", config->adhocctl_chat_disabled_message);
+		return false;
+	}
+
 	if (banlist->chat_mute.is_banned(banlist_ip)){
 		LOG_TS("%s: %s %s is chat banned by ip, message [%s] black holed\n", __func__, socket_name.c_str(), mac_bytes_to_mac_string(mac).c_str(), msg.c_str());
 		return false;

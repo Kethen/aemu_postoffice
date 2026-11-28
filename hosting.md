@@ -24,9 +24,9 @@ By default, port `27312/tcp` and `27312/udp` are used for adhocctl, `27313/tcp` 
 
 #### Configuring the server
 
-`config.json` next to `aemu_postoffice`/`aemu_postoffice.exe` is loaded on server start. See [here](/server_cpp/config.h) for explanations of each configuration item.
+`config.json` next to `aemu_postoffice`/`aemu_postoffice.exe` is loaded on server start. See [here](/server_cpp/config.h) for explanations of each configuration item. Please note that by default **CHAT IS DISABLED**. Change `adhocctl_enable_chat` option to enable chat.
 
-`banlist.json` allows you to carry out ip based player banning on adhocctl, as well as silent chat muting. Muted players DO NOT get notified by the server that they are muted. It supports ipv4 & ipv6 addresses and network addresses. eg.
+`banlist.json` allows you to carry out ip based player banning on adhocctl, as well as silent chat muting. Muted players **DO NOT** get notified by the server that they are muted. It supports ipv4 & ipv6 addresses and network addresses. eg.
 
 ```
 {

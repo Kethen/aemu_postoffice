@@ -23,6 +23,8 @@
     "adhocctl_max_num_sessions_per_ip":16,
     "adhocctl_chat_min_interval_ms":1000,
     "adhocctl_chat_slow_down_message":"You are sending messages too often, please slow down :)",
+    "adhocctl_enable_chat":false,
+    "adhocctl_chat_disabled_message":"Chat is disabled",
     "http_status_server_port":8888,
     "metadata_name":"PSP multiplayer server",
     "metadata_location":"On the internet",

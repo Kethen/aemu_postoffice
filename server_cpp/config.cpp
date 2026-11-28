@@ -103,6 +103,8 @@ bool parse_config_from_json(std::string path, struct config &out, std::unordered
 	PARSE_INTEGER(adhocctl_max_num_sessions_per_ip);
 	PARSE_INTEGER(adhocctl_chat_min_interval_ms);
 	PARSE_STRING(adhocctl_chat_slow_down_message);
+	PARSE_BOOL(adhocctl_enable_chat);
+	PARSE_STRING(adhocctl_chat_disabled_message);
 	PARSE_INTEGER(http_status_server_port);
 	PARSE_STRING(metadata_name);
 	PARSE_STRING(metadata_location);
@@ -217,6 +219,8 @@ void dump_config_to_log(const struct config &config){
 	DUMP_INTEGER(adhocctl_max_num_sessions_per_ip);
 	DUMP_INTEGER(adhocctl_chat_min_interval_ms);
 	DUMP_STRING(adhocctl_chat_slow_down_message);
+	DUMP_BOOL(adhocctl_enable_chat);
+	DUMP_STRING(adhocctl_chat_disabled_message);
 	DUMP_INTEGER(http_status_server_port);
 
 	#undef DUMP_INTEGER
@@ -267,6 +271,8 @@ bool merge_config(struct config &merge_into, const struct config &merge_from){
 	COPY(adhocctl_max_num_sessions_per_ip);
 	COPY(adhocctl_chat_min_interval_ms);
 	COPY(adhocctl_chat_slow_down_message);
+	COPY(adhocctl_enable_chat);
+	COPY(adhocctl_chat_disabled_message);
 	NO_RUNTIME_CHANGE(http_status_server_port);
 	COPY(metadata_name);
 	COPY(metadata_location);

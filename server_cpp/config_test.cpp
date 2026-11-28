@@ -79,6 +79,8 @@ int main(){
 	SHOULD_BE_DEFAULTED(adhocctl_max_num_sessions_per_ip);
 	SHOULD_BE_DEFAULTED(adhocctl_chat_min_interval_ms);
 	SHOULD_BE_DEFAULTED(adhocctl_chat_slow_down_message);
+	SHOULD_BE_DEFAULTED(adhocctl_enable_chat);
+	SHOULD_BE_DEFAULTED(adhocctl_chat_disabled_message);
 	SHOULD_BE_DEFAULTED(http_status_server_port);
 	SHOULD_BE_DEFAULTED(metadata_name);
 	SHOULD_BE_DEFAULTED(metadata_location);
@@ -113,6 +115,8 @@ int main(){
 	ASSIGN_DEFAULT(adhocctl_max_num_sessions_per_ip);
 	ASSIGN_DEFAULT(adhocctl_chat_min_interval_ms);
 	ASSIGN_DEFAULT(adhocctl_chat_slow_down_message);
+	ASSIGN_DEFAULT(adhocctl_enable_chat);
+	ASSIGN_DEFAULT(adhocctl_chat_disabled_message);
 	ASSIGN_DEFAULT(http_status_server_port);
 	ASSIGN_DEFAULT(metadata_name);
 	ASSIGN_DEFAULT(metadata_location);
@@ -169,6 +173,8 @@ int main(){
 	CHECK_DEFAULT(adhocctl_max_num_sessions_per_ip);
 	CHECK_DEFAULT(adhocctl_chat_min_interval_ms);
 	CHECK_DEFAULT(adhocctl_chat_slow_down_message);
+	CHECK_DEFAULT(adhocctl_enable_chat);
+	CHECK_DEFAULT(adhocctl_chat_disabled_message);
 	CHECK_DEFAULT(http_status_server_port);
 	CHECK_DEFAULT(metadata_name);
 	CHECK_DEFAULT(metadata_location);
