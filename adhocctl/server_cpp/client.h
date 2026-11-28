@@ -72,7 +72,7 @@ enum class ServerToClientOpQueueStatus {
 
 class Client {
 	public:
-		Client(int sock_fd, aemu_postoffice_enet::BasicEnetClient *enet_server, std::string ip, uint16_t port, std::string socket_name, int protocol_revision, struct aemu_postoffice_server::config *config);
+		Client(int sock_fd, aemu_postoffice_enet::BasicEnetClient *enet_server, std::string ip, uint16_t port, std::string socket_name, int protocol_revision, struct aemu_postoffice_server::config *config, struct banlist *banlist);
 		void close_socket();
 		~Client();
 
@@ -113,6 +113,7 @@ class Client {
 		std::string socket_name;
 		int protocol_revision;
 		struct aemu_postoffice_server::config *config;
+		struct banlist *banlist;
 		int channel;
 
 		bool logged_in;
@@ -124,8 +125,10 @@ class Client {
 
 		std::chrono::high_resolution_clock::time_point create_time;
 		std::chrono::high_resolution_clock::time_point last_seen;
+		std::chrono::high_resolution_clock::time_point last_chat_message_send;
 
 		ClientPumpStatus process_recv_buf_v1();
+		bool should_send_chat(const std::string &msg);
 };
 
 }

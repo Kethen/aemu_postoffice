@@ -167,18 +167,14 @@ Server::Server(const struct aemu_postoffice_server::config &config, const struct
 								if (group->channel < 0){
 									continue;
 								}
-								if (!this->banlist.chat_mute.is_banned(client->second->get_banlist_ip())){
-									for (auto m = group->members.begin();m != group->members.end();m++){
-										if (m->first == client->first){
-											continue;
-										}
-										queue_status = m->second->chat(client->second->get_nickname(), op.chat.msg);
-										if (queue_status != ServerToClientOpQueueStatus::SUCCESS){
-											this->clients_to_remove[i].push_back(client->first);
-										}
+								for (auto m = group->members.begin();m != group->members.end();m++){
+									if (m->first == client->first){
+										continue;
 									}
-								} else {
-									LOG_TS("%s: chat message [%s] from client %s dropped due to ip mute\n", __func__, op.chat.msg.c_str(), client->second->get_socket_name().c_str());
+									queue_status = m->second->chat(client->second->get_nickname(), op.chat.msg);
+									if (queue_status != ServerToClientOpQueueStatus::SUCCESS){
+										this->clients_to_remove[i].push_back(client->first);
+									}
 								}
 							} else {
 								LOG("%s: unreachable code path, debug this\n", __func__);
@@ -411,7 +407,7 @@ ServerPumpStatus Server::pump(){
 		}
 
 		std::string socket_name = make_socket_name(peer_addr, peer_port);
-		Client new_client(accept_status, (aemu_postoffice_enet::BasicEnetClient *)NULL, peer_addr, peer_port, socket_name, 1, &config);
+		Client new_client(accept_status, (aemu_postoffice_enet::BasicEnetClient *)NULL, peer_addr, peer_port, socket_name, 1, &config, &banlist);
 
 		if (banlist.ban.is_banned(new_client.get_banlist_ip())){
 			LOG_TS("%s: %s is banned, dropping connection\n", __func__, peer_addr.c_str());
@@ -449,7 +445,7 @@ ServerPumpStatus Server::pump(){
 		}
 
 		std::string socket_name = make_socket_name(peer_addr, peer_port);
-		Client new_client(peer_ref, enet_server, peer_addr, peer_port, socket_name, 1, &config);
+		Client new_client(peer_ref, enet_server, peer_addr, peer_port, socket_name, 1, &config, &banlist);
 
 		if (banlist.ban.is_banned(new_client.get_banlist_ip())){
 			LOG_TS("%s: %s is banned, dropping connection\n", __func__, peer_addr.c_str());

@@ -13,7 +13,7 @@ using namespace aemu_postoffice_server;
 
 namespace aemu_postoffice_adhocctl_server {
 
-Client::Client(int sock_fd, aemu_postoffice_enet::BasicEnetClient *enet_server, std::string ip, uint16_t port, std::string socket_name, int protocol_revision, struct aemu_postoffice_server::config *config){
+Client::Client(int sock_fd, aemu_postoffice_enet::BasicEnetClient *enet_server, std::string ip, uint16_t port, std::string socket_name, int protocol_revision, struct aemu_postoffice_server::config *config, struct banlist *banlist){
 	this->sock_fd = sock_fd;
 	this->ip = ip;
 	bool parse_status = this->banlist_ip.from_string(ip);
@@ -27,12 +27,14 @@ Client::Client(int sock_fd, aemu_postoffice_enet::BasicEnetClient *enet_server, 
 	this->protocol_revision = protocol_revision;
 	this->logged_in = false;
 	this->config = config;
+	this->banlist = banlist;
 
 	this->game_code = "";
 	this->group = "";
 
 	this->create_time = std::chrono::high_resolution_clock::now();
 	this->last_seen = std::chrono::high_resolution_clock::now();
+	this->last_chat_message_send = std::chrono::high_resolution_clock::now() - std::chrono::milliseconds(1) * config->adhocctl_chat_min_interval_ms;
 
 	LOG_TS("%s: client with socket name %s created\n", __func__, socket_name.c_str());
 }
@@ -179,6 +181,25 @@ ServerToClientOpQueueStatus Client::connect_notify(Client *peer){
 			exit(1);
 	}
 	return check_send_queue_size(this->send_buf, this->config, this);
+}
+
+bool Client::should_send_chat(const std::string &msg){
+	auto now = std::chrono::high_resolution_clock::now();
+	if ((now - last_chat_message_send) / std::chrono::milliseconds(1) < config->adhocctl_chat_min_interval_ms){
+		char chat_too_frequent_message_buf[256] = {0};
+		chat("Server", config->adhocctl_chat_slow_down_message);
+		return false;
+	}
+	last_chat_message_send = now;
+
+	if (banlist->chat_mute.is_banned(banlist_ip)){
+		LOG_TS("%s: %s %s is chat banned by ip, message [%s] black holed\n", __func__, socket_name.c_str(), mac_bytes_to_mac_string(mac).c_str(), msg.c_str());
+		return false;
+	}
+
+	LOG_TS("%s: client %s %s sending message [%s] to group %s %s\n", __func__, socket_name.c_str(), mac_bytes_to_mac_string(mac).c_str(), msg.c_str(), game_code.c_str(), group.c_str());
+
+	return true;
 }
 
 ClientPumpStatus Client::process_recv_buf_v1(){
@@ -344,9 +365,13 @@ ClientPumpStatus Client::process_recv_buf_v1(){
 				char buf[sizeof(packet->message) + 1] = {0};
 				strncpy(buf, packet->message, sizeof(packet->message));
 				op.chat.msg = std::string(buf);
+
+				if (!should_send_chat(op.chat.msg)){
+					break;
+				}
+
 				client_ops.push_back(op);
 
-				LOG_TS("%s: client %s %s sending message [%s] to group %s %s\n", __func__, socket_name.c_str(), mac_bytes_to_mac_string(mac).c_str(), buf, game_code.c_str(), group.c_str());
 				break;
 			}
 			default:

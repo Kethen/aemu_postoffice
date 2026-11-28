@@ -78,6 +78,12 @@ struct config {
 	// maximum number of sessions per ip
 	int adhocctl_max_num_sessions_per_ip = 16;
 
+	// minimal time interval per chat message send in milli second
+	int adhocctl_chat_min_interval_ms = 1000;
+
+	// message sent to client when messages are sent too often
+	std::string adhocctl_chat_slow_down_message = "You are sending messages too often, please slow down :)";
+
 	// -- http status page settings --
 	// http port serving the status page
 	int http_status_server_port = 8888;
