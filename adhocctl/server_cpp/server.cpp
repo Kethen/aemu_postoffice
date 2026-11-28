@@ -13,9 +13,11 @@ using namespace aemu_postoffice_server;
 
 namespace aemu_postoffice_adhocctl_server{
 
-Server::Server(const struct aemu_postoffice_server::config &config, const struct game_db &game_db){
+Server::Server(const struct aemu_postoffice_server::config &config, const struct game_db &game_db, const struct banlist &banlist, const struct social_filter &social_filter){
 	this->config = config;
 	this->game_db = game_db;
+	this->banlist = banlist;
+	this->social_filter = social_filter;
 	dead = false;
 
 	switch (get_addr_family(config.ip_addr)){
@@ -131,6 +133,12 @@ Server::Server(const struct aemu_postoffice_server::config &config, const struct
 					for (auto client = group->members.begin();client != group->members.end();client++){
 						ClientPumpStatus pump_status = client->second->pump_from_client();
 						if (pump_status != ClientPumpStatus::SUCCESS){
+							this->clients_to_remove[i].push_back(client->first);
+							continue;
+						}
+
+						if (this->banlist.ban.is_banned(client->second->get_banlist_ip())){
+							LOG_TS("%s: ip got banned, removing client %s\n", __func__, client->second->get_socket_name().c_str());
 							this->clients_to_remove[i].push_back(client->first);
 							continue;
 						}
@@ -400,7 +408,14 @@ ServerPumpStatus Server::pump(){
 		}
 
 		std::string socket_name = make_socket_name(peer_addr, peer_port);
-		Client new_client(accept_status, (aemu_postoffice_enet::BasicEnetClient *)NULL, peer_addr, peer_port, socket_name, 1, &config);
+		Client new_client(accept_status, (aemu_postoffice_enet::BasicEnetClient *)NULL, peer_addr, peer_port, socket_name, 1, &config, &banlist, &social_filter);
+
+		if (banlist.ban.is_banned(new_client.get_banlist_ip())){
+			LOG_TS("%s: %s is banned, dropping connection\n", __func__, peer_addr.c_str());
+			native_close(accept_status);
+			continue;
+		}
+
 		auto existing_pending_client = pending_clients.find(socket_name);
 		if (existing_pending_client != pending_clients.end()){
 			existing_pending_client->second.close_socket();
@@ -431,7 +446,14 @@ ServerPumpStatus Server::pump(){
 		}
 
 		std::string socket_name = make_socket_name(peer_addr, peer_port);
-		Client new_client(peer_ref, enet_server, peer_addr, peer_port, socket_name, 1, &config);
+		Client new_client(peer_ref, enet_server, peer_addr, peer_port, socket_name, 1, &config, &banlist, &social_filter);
+
+		if (banlist.ban.is_banned(new_client.get_banlist_ip())){
+			LOG_TS("%s: %s is banned, dropping connection\n", __func__, peer_addr.c_str());
+			enet_server->close(peer_ref);
+			continue;
+		}
+
 		auto existing_pending_client = pending_clients.find(socket_name);
 		if (existing_pending_client != pending_clients.end()){
 			existing_pending_client->second.close_socket();
@@ -626,6 +648,14 @@ void Server::set_config(const struct aemu_postoffice_server::config &config){
 
 void Server::set_game_db(const struct game_db &game_db){
 	this->game_db = game_db;
+}
+
+void Server::set_banlist(const struct banlist &banlist){
+	this->banlist = banlist;
+}
+
+void Server::set_social_filter(const struct social_filter &social_filter){
+	this->social_filter = social_filter;
 }
 
 int Server::get_per_ip_client_count(std::string ip){
