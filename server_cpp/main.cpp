@@ -42,6 +42,7 @@ void handle_sigterm(int signum){
 static const std::string config_path("./config.json");
 static const std::string game_db_path("./game_db.json");
 static const std::string banlist_path("./banlist.json");
+static const std::string social_filter_path("./social_filter.json");
 
 int main(int argc, char **argv){
 	#ifdef __unix__
@@ -57,6 +58,7 @@ int main(int argc, char **argv){
 	struct aemu_postoffice_server::config config;
 	struct aemu_postoffice_adhocctl_server::game_db game_db;
 	struct aemu_postoffice_adhocctl_server::banlist banlist;
+	struct aemu_postoffice_adhocctl_server::social_filter social_filter;
 
 	auto parse_config = [&config] () -> bool {
 		std::unordered_set<std::string> defaulted_keys;
@@ -87,8 +89,17 @@ int main(int argc, char **argv){
 		return true;
 	};
 
-	if (!parse_config() || !parse_game_db() || !parse_banlist()){
-		aemu_postoffice_server::LOG("%s: bad config, game database or ban list on launch, please fix configuration issues\n", __func__);
+	auto parse_social_filter = [&social_filter] () -> bool {
+		bool social_filter_parse_result = aemu_postoffice_adhocctl_server::parse_social_filter_from_json(social_filter_path, social_filter);
+		if (!social_filter_parse_result){
+			aemu_postoffice_server::LOG("%s: social filter parsing failed\n", __func__);
+			return false;
+		}
+		return true;
+	};
+
+	if (!parse_config() || !parse_game_db() || !parse_banlist() || !parse_social_filter()){
+		aemu_postoffice_server::LOG("%s: please fix configuration issues\n", __func__);
 		exit(1);
 	}
 
@@ -154,7 +165,7 @@ int main(int argc, char **argv){
 	});
 
 	if (config.enable_adhocctl){
-		adhocctl_server = new aemu_postoffice_adhocctl_server::Server(config, game_db, banlist);
+		adhocctl_server = new aemu_postoffice_adhocctl_server::Server(config, game_db, banlist, social_filter);
 		http_status_server = new aemu_postoffice_server::HttpStatusServer(config, game_db);
 
 		threads.emplace_back([&config, &adhocctl_server, &relay_mutex, &server, &adhocctl_mutex, &http_status_server, &http_status_server_mutex] {
@@ -227,7 +238,7 @@ int main(int argc, char **argv){
 		});
 	}
 
-	threads.emplace_back([&server, &relay_mutex, &adhocctl_server, &adhocctl_mutex, &http_status_server, &http_status_server_mutex, &config, &game_db, &banlist] () {
+	threads.emplace_back([&server, &relay_mutex, &adhocctl_server, &adhocctl_mutex, &http_status_server, &http_status_server_mutex, &config, &game_db, &banlist, &social_filter] () {
 		aemu_postoffice_server::set_thread_name("config reload");
 
 		auto last_parse = std::chrono::high_resolution_clock::now();
@@ -259,6 +270,13 @@ int main(int argc, char **argv){
 			bool banlist_parse_result = aemu_postoffice_adhocctl_server::parse_banlist_from_json(banlist_path, new_banlist);
 			if (game_db_parse_result){
 				banlist_changed = !banlist_same(banlist, new_banlist);
+			}
+
+			struct aemu_postoffice_adhocctl_server::social_filter new_social_filter;
+			bool social_filter_changed = false;
+			bool social_filter_parse_result = aemu_postoffice_adhocctl_server::parse_social_filter_from_json(social_filter_path, new_social_filter);
+			if (social_filter_parse_result){
+				social_filter_changed = !social_filter_same(social_filter, new_social_filter);
 			}
 
 			last_parse = now;
@@ -296,6 +314,14 @@ int main(int argc, char **argv){
 				if (adhocctl_server != NULL){
 					const std::lock_guard<std::mutex> guard(adhocctl_mutex);
 					adhocctl_server->set_banlist(banlist);
+				}
+			}
+
+			if (social_filter_changed){
+				social_filter = new_social_filter;
+				if (adhocctl_server != NULL){
+					const std::lock_guard<std::mutex> guard(adhocctl_mutex);
+					adhocctl_server->set_social_filter(social_filter);
 				}
 			}
 

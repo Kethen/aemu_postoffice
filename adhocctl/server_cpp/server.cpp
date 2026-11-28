@@ -13,10 +13,11 @@ using namespace aemu_postoffice_server;
 
 namespace aemu_postoffice_adhocctl_server{
 
-Server::Server(const struct aemu_postoffice_server::config &config, const struct game_db &game_db, const struct banlist &banlist){
+Server::Server(const struct aemu_postoffice_server::config &config, const struct game_db &game_db, const struct banlist &banlist, const struct social_filter &social_filter){
 	this->config = config;
 	this->game_db = game_db;
 	this->banlist = banlist;
+	this->social_filter = social_filter;
 	dead = false;
 
 	switch (get_addr_family(config.ip_addr)){
@@ -407,7 +408,7 @@ ServerPumpStatus Server::pump(){
 		}
 
 		std::string socket_name = make_socket_name(peer_addr, peer_port);
-		Client new_client(accept_status, (aemu_postoffice_enet::BasicEnetClient *)NULL, peer_addr, peer_port, socket_name, 1, &config, &banlist);
+		Client new_client(accept_status, (aemu_postoffice_enet::BasicEnetClient *)NULL, peer_addr, peer_port, socket_name, 1, &config, &banlist, &social_filter);
 
 		if (banlist.ban.is_banned(new_client.get_banlist_ip())){
 			LOG_TS("%s: %s is banned, dropping connection\n", __func__, peer_addr.c_str());
@@ -445,7 +446,7 @@ ServerPumpStatus Server::pump(){
 		}
 
 		std::string socket_name = make_socket_name(peer_addr, peer_port);
-		Client new_client(peer_ref, enet_server, peer_addr, peer_port, socket_name, 1, &config, &banlist);
+		Client new_client(peer_ref, enet_server, peer_addr, peer_port, socket_name, 1, &config, &banlist, &social_filter);
 
 		if (banlist.ban.is_banned(new_client.get_banlist_ip())){
 			LOG_TS("%s: %s is banned, dropping connection\n", __func__, peer_addr.c_str());
@@ -651,6 +652,10 @@ void Server::set_game_db(const struct game_db &game_db){
 
 void Server::set_banlist(const struct banlist &banlist){
 	this->banlist = banlist;
+}
+
+void Server::set_social_filter(const struct social_filter &social_filter){
+	this->social_filter = social_filter;
 }
 
 int Server::get_per_ip_client_count(std::string ip){
