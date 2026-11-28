@@ -105,6 +105,23 @@ std::string social_filter::censor_string(const std::string &in){
 			int offset = (uint64_t)occurance - (uint64_t)ret_lowered;
 			ret.replace(offset, censor_string_size, censor_string_size, '*');
 		}
+
+		Buffer ret_processing_buf(ret.size() + 1);
+		char *ret_processing = ret_processing_buf.get_buf();
+		memset(ret_processing, 0, ret.size() + 1);
+		const char *ret_bytes = ret.c_str();
+		int offset = 0;
+		for (int i = 0;i < ret.size();i++){
+			char c = tolower(ret_bytes[i]);
+			if (c >= 'a' && c <= 'z'){
+				ret_processing[offset] = c;
+				offset++;
+			}
+		}
+		if (strstr(ret_processing, censor_string_lowered) != NULL){
+			ret = "****";
+			break;
+		}
 	}
 
 	return ret;
