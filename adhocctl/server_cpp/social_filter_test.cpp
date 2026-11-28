@@ -100,6 +100,20 @@ int main(){
 		exit(1);
 	}
 
+	censored_string = parsed_filter.censor_string("a b_**c");
+
+	if (censored_string != "****"){
+		printf("%s, %d: the filter did not work, resulted string %s\n", __func__, __LINE__, censored_string.c_str());
+		exit(1);
+	}
+
+	censored_string = parsed_filter.censor_string("e__ f ** g");
+
+	if (censored_string != "****"){
+		printf("%s, %d: the filter did not work, resulted string %s\n", __func__, __LINE__, censored_string.c_str());
+		exit(1);
+	}
+
 	printf("%s: test ok\n", __func__);
 
 	return 0;
