@@ -16,6 +16,11 @@ namespace aemu_postoffice_adhocctl_server {
 Client::Client(int sock_fd, aemu_postoffice_enet::BasicEnetClient *enet_server, std::string ip, uint16_t port, std::string socket_name, int protocol_revision, struct aemu_postoffice_server::config *config){
 	this->sock_fd = sock_fd;
 	this->ip = ip;
+	bool parse_status = this->banlist_ip.from_string(ip);
+	if (!parse_status){
+		LOG("%s: incoming ip address %s cannot be parsed into banlist format, please fix this\n", __func__, ip);
+		exit(1);
+	}
 	this->enet_server = enet_server;
 	this->port = port;
 	this->socket_name = socket_name;
@@ -486,6 +491,10 @@ int Client::get_channel(){
 void Client::get_client_ops(std::vector<client_op> &container){
 	std::swap(client_ops, container);
 	client_ops.clear();
+}
+
+const struct banlist_ip_addr_or_network &Client::get_banlist_ip(){
+	return banlist_ip;
 }
 
 }

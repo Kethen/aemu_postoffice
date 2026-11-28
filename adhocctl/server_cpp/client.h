@@ -9,6 +9,7 @@
 
 #include "../../server_cpp/config.h"
 #include "../../server_cpp/enet.h"
+#include "banlist.h"
 
 namespace aemu_postoffice_adhocctl_server {
 
@@ -86,6 +87,8 @@ class Client {
 		ClientPumpStatus pump_from_client(); // put client operations into a vector, which can be fetched using get_client_ops
 		ClientPumpStatus pump_to_client(); // push server -> client operations to clients
 
+		const struct banlist_ip_addr_or_network &get_banlist_ip();
+
 		std::string get_ip();
 		uint16_t get_port();
 		std::string get_socket_name();
@@ -105,6 +108,7 @@ class Client {
 		int sock_fd;
 		aemu_postoffice_enet::BasicEnetClient *enet_server;
 		std::string ip;
+		struct banlist_ip_addr_or_network banlist_ip;
 		uint16_t port;
 		std::string socket_name;
 		int protocol_revision;

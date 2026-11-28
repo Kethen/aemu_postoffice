@@ -93,7 +93,7 @@ bool banlist_ip_addr_or_network::matches(const struct banlist_ip_addr_or_network
 	return true;
 }
 
-bool load_banlist(std::string path, struct banlist &out){
+bool parse_banlist_from_json(std::string path, struct banlist &out){
 	out.chat_mute.networks.clear();
 	out.chat_mute.ips.clear();
 	out.ban.networks.clear();

@@ -32,7 +32,7 @@ int main(){
 	nlohmann::json test_json;
 	struct banlist loaded_list;
 	write_file("test_banlist.json", test_json.dump());
-	bool load_status = load_banlist("test_banlist.json", loaded_list);
+	bool load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
 	if (load_status != false){
 		printf("%s, %d: invalid banlist loaded as valid\n", __func__, __LINE__);
 		exit(1);
@@ -40,7 +40,7 @@ int main(){
 
 	test_json["chat_mute"] = nlohmann::json::array();
 	write_file("test_banlist.json", test_json.dump());
-	load_status = load_banlist("test_banlist.json", loaded_list);
+	load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
 	if (load_status != false){
 		printf("%s, %d: invalid banlist loaded as valid\n", __func__, __LINE__);
 		exit(1);
@@ -49,7 +49,7 @@ int main(){
 	test_json["ban"] = nlohmann::json::array();
 	test_json["ban"].push_back("127.0.0.0/33");
 	write_file("test_banlist.json", test_json.dump());
-	load_status = load_banlist("test_banlist.json", loaded_list);
+	load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
 	if (load_status != false){
 		printf("%s, %d: invalid banlist loaded as valid\n", __func__, __LINE__);
 		exit(1);
@@ -58,7 +58,7 @@ int main(){
 	test_json["ban"] = nlohmann::json::array();
 	test_json["ban"].push_back("2a00:1450:4001:c17::/129");
 	write_file("test_banlist.json", test_json.dump());
-	load_status = load_banlist("test_banlist.json", loaded_list);
+	load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
 	if (load_status != false){
 		printf("%s, %d: invalid banlist loaded as valid\n", __func__, __LINE__);
 		exit(1);
@@ -67,7 +67,7 @@ int main(){
 	test_json["ban"] = nlohmann::json::array();
 	test_json["ban"].push_back("potato");
 	write_file("test_banlist.json", test_json.dump());
-	load_status = load_banlist("test_banlist.json", loaded_list);
+	load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
 	if (load_status != false){
 		printf("%s, %d: invalid banlist loaded as valid\n", __func__, __LINE__);
 		exit(1);
@@ -79,7 +79,7 @@ int main(){
 	test_json["ban"].push_back("129.0.0.1");
 	test_json["ban"].push_back("::ffff:130.0.0.1");
 	write_file("test_banlist.json", test_json.dump());
-	load_status = load_banlist("test_banlist.json", loaded_list);
+	load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
 	if (load_status != true){
 		printf("%s, %d: valid banlist loaded as invalid\n", __func__, __LINE__);
 		exit(1);
@@ -98,7 +98,7 @@ int main(){
 	test_json["ban"].push_back("129.0.0.1");
 	test_json["ban"].push_back("::ffff:131.0.0.1");
 	write_file("test_banlist.json", test_json.dump());
-	load_status = load_banlist("test_banlist.json", loaded_list);
+	load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
 	if (load_status != true){
 		printf("%s, %d: valid banlist loaded as invalid\n", __func__, __LINE__);
 		exit(1);
@@ -114,7 +114,7 @@ int main(){
 	test_json["ban"].push_back("130.0.0.1");
 	test_json["ban"].push_back("::ffff:130.0.0.1");
 	write_file("test_banlist.json", test_json.dump());
-	load_status = load_banlist("test_banlist.json", loaded_list);
+	load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
 	if (load_status != true){
 		printf("%s, %d: valid banlist loaded as invalid\n", __func__, __LINE__);
 		exit(1);
@@ -130,7 +130,7 @@ int main(){
 	test_json["ban"].push_back("129.0.0.1");
 	test_json["ban"].push_back("::ffff:130.0.0.1");
 	write_file("test_banlist.json", test_json.dump());
-	load_status = load_banlist("test_banlist.json", loaded_list);
+	load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
 	if (load_status != true){
 		printf("%s, %d: valid banlist loaded as invalid\n", __func__, __LINE__);
 		exit(1);
@@ -146,7 +146,7 @@ int main(){
 	test_json["ban"].push_back("129.0.0.1");
 	test_json["ban"].push_back("::ffff:130.0.0.1");
 	write_file("test_banlist.json", test_json.dump());
-	load_status = load_banlist("test_banlist.json", loaded_list);
+	load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
 	if (load_status != true){
 		printf("%s, %d: valid banlist loaded as invalid\n", __func__, __LINE__);
 		exit(1);
@@ -161,7 +161,7 @@ int main(){
 	test_json["ban"].push_back("129.0.0.1");
 	test_json["ban"].push_back("::ffff:130.0.0.1");
 	write_file("test_banlist.json", test_json.dump());
-	load_status = load_banlist("test_banlist.json", loaded_list);
+	load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
 	if (load_status != true){
 		printf("%s, %d: valid banlist loaded as invalid\n", __func__, __LINE__);
 		exit(1);
@@ -176,7 +176,7 @@ int main(){
 	test_json["ban"].push_back("::ffff:128.0.0.0/120");
 	test_json["ban"].push_back("129.0.0.1");
 	write_file("test_banlist.json", test_json.dump());
-	load_status = load_banlist("test_banlist.json", loaded_list);
+	load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
 	if (load_status != true){
 		printf("%s, %d: valid banlist loaded as invalid\n", __func__, __LINE__);
 		exit(1);

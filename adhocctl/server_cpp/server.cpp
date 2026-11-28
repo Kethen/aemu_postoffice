@@ -13,9 +13,10 @@ using namespace aemu_postoffice_server;
 
 namespace aemu_postoffice_adhocctl_server{
 
-Server::Server(const struct aemu_postoffice_server::config &config, const struct game_db &game_db){
+Server::Server(const struct aemu_postoffice_server::config &config, const struct game_db &game_db, const struct banlist &banlist){
 	this->config = config;
 	this->game_db = game_db;
+	this->banlist = banlist;
 	dead = false;
 
 	switch (get_addr_family(config.ip_addr)){
@@ -135,6 +136,12 @@ Server::Server(const struct aemu_postoffice_server::config &config, const struct
 							continue;
 						}
 
+						if (this->banlist.ban.is_banned(client->second->get_banlist_ip())){
+							LOG_TS("%s: ip got banned, removing client %s\n", __func__, client->second->get_socket_name().c_str());
+							this->clients_to_remove[i].push_back(client->first);
+							continue;
+						}
+
 						std::vector<client_op> ops;
 						client->second->get_client_ops(ops);
 
@@ -160,14 +167,18 @@ Server::Server(const struct aemu_postoffice_server::config &config, const struct
 								if (group->channel < 0){
 									continue;
 								}
-								for (auto m = group->members.begin();m != group->members.end();m++){
-									if (m->first == client->first){
-										continue;
+								if (!this->banlist.chat_mute.is_banned(client->second->get_banlist_ip())){
+									for (auto m = group->members.begin();m != group->members.end();m++){
+										if (m->first == client->first){
+											continue;
+										}
+										queue_status = m->second->chat(client->second->get_nickname(), op.chat.msg);
+										if (queue_status != ServerToClientOpQueueStatus::SUCCESS){
+											this->clients_to_remove[i].push_back(client->first);
+										}
 									}
-									queue_status = m->second->chat(client->second->get_nickname(), op.chat.msg);
-									if (queue_status != ServerToClientOpQueueStatus::SUCCESS){
-										this->clients_to_remove[i].push_back(client->first);
-									}
+								} else {
+									LOG_TS("%s: chat message [%s] from client %s dropped due to ip mute\n", __func__, op.chat.msg.c_str(), client->second->get_socket_name().c_str());
 								}
 							} else {
 								LOG("%s: unreachable code path, debug this\n", __func__);
@@ -401,6 +412,13 @@ ServerPumpStatus Server::pump(){
 
 		std::string socket_name = make_socket_name(peer_addr, peer_port);
 		Client new_client(accept_status, (aemu_postoffice_enet::BasicEnetClient *)NULL, peer_addr, peer_port, socket_name, 1, &config);
+
+		if (banlist.ban.is_banned(new_client.get_banlist_ip())){
+			LOG_TS("%s: %s is banned, dropping connection\n", __func__, peer_addr.c_str());
+			native_close(accept_status);
+			continue;
+		}
+
 		auto existing_pending_client = pending_clients.find(socket_name);
 		if (existing_pending_client != pending_clients.end()){
 			existing_pending_client->second.close_socket();
@@ -432,6 +450,13 @@ ServerPumpStatus Server::pump(){
 
 		std::string socket_name = make_socket_name(peer_addr, peer_port);
 		Client new_client(peer_ref, enet_server, peer_addr, peer_port, socket_name, 1, &config);
+
+		if (banlist.ban.is_banned(new_client.get_banlist_ip())){
+			LOG_TS("%s: %s is banned, dropping connection\n", __func__, peer_addr.c_str());
+			enet_server->close(peer_ref);
+			continue;
+		}
+
 		auto existing_pending_client = pending_clients.find(socket_name);
 		if (existing_pending_client != pending_clients.end()){
 			existing_pending_client->second.close_socket();
@@ -626,6 +651,10 @@ void Server::set_config(const struct aemu_postoffice_server::config &config){
 
 void Server::set_game_db(const struct game_db &game_db){
 	this->game_db = game_db;
+}
+
+void Server::set_banlist(const struct banlist &banlist){
+	this->banlist = banlist;
 }
 
 int Server::get_per_ip_client_count(std::string ip){

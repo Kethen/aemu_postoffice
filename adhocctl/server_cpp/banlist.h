@@ -30,7 +30,7 @@ struct banlist {
 	struct banlist_ruleset ban;
 };
 
-bool load_banlist(std::string path, struct banlist &out);
+bool parse_banlist_from_json(std::string path, struct banlist &out);
 bool banlist_same(const struct banlist &lhs, const struct banlist &rhs);
 
 }

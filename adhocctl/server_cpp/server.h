@@ -9,6 +9,7 @@
 #include "../../server_cpp/config.h"
 #include "../../server_cpp/semaphore.h"
 #include "game_db.h"
+#include "banlist.h"
 #include "../../server_cpp/enet.h"
 #include "../../server_cpp/native_socket.h"
 
@@ -33,13 +34,14 @@ struct game {
 
 class Server {
 	public:
-		Server(const struct aemu_postoffice_server::config &config, const struct game_db &game_db);
+		Server(const struct aemu_postoffice_server::config &config, const struct game_db &game_db, const struct banlist &banlist);
 		~Server();
 
 		ServerPumpStatus pump();
 		struct snapshot get_snapshot();
 		void set_config(const struct aemu_postoffice_server::config &config);
 		void set_game_db(const struct game_db &game_db);
+		void set_banlist(const struct banlist &banlist);
 
 	private:
 		std::unordered_map<std::string, Client> pending_clients; // clients that have connected but not logged in, keyed with {ip:port}
@@ -70,6 +72,7 @@ class Server {
 		std::unordered_map<std::string, game> games;
 		struct aemu_postoffice_server::config config;
 		struct game_db game_db;
+		struct banlist banlist;
 		int sock_fd;
 		bool dead;
 		aemu_postoffice_enet::BasicEnetClient *enet_server;
