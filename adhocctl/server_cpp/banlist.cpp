@@ -44,7 +44,7 @@ bool banlist_ip_addr_or_network::from_string(const std::string &str){
 	bool is_ipv6 = ip_version == AddrFamily::IPV6;
 	netmask = atoi(netmask_buf);
 
-	if (!is_ipv6){
+	if (!is_ipv6 && netmask != 0){
 		netmask = netmask + 12 * 8;
 	}
 

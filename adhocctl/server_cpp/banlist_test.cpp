@@ -222,12 +222,12 @@ int main(){
 	}
 
 	ip.from_string("129.0.0.2");
-	if (!loaded_list.ban.is_banned(ip)){
+	if (loaded_list.ban.is_banned(ip)){
 		printf("%s, %d: non banned ip is resolved as banned\n", __func__, __LINE__);
 		exit(1);
 	}
 	ip.from_string("130.0.0.2");
-	if (!loaded_list.ban.is_banned(ip)){
+	if (loaded_list.ban.is_banned(ip)){
 		printf("%s, %d: non banned ip is resolved as banned\n", __func__, __LINE__);
 		exit(1);
 	}
