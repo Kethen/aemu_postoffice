@@ -3,12 +3,12 @@ set -xe
 CC=gcc
 CPPC=g++
 
-BUILD_FLAGS="-fPIC -g -O2 -Wformat"
+BUILD_FLAGS="-fPIC -g -O2 -Wall"
 DEBUG="${DEBUG:-false}"
 
 if $DEBUG
 then
-	BUILD_FLAGS="-fPIC -g -O0 -fsanitize=address -Wformat"
+	BUILD_FLAGS="-fPIC -g -O0 -fsanitize=address -Wall"
 fi
 
 C_SRC="log_impl_stdc postoffice sock_impl_linux postoffice_mem_stdc ../adhocctl/client/adhocctl ../adhocctl/client/adhocctl_mem list enet"

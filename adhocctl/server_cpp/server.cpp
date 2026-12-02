@@ -401,7 +401,7 @@ ServerPumpStatus Server::pump(){
 			return ServerPumpStatus::ERROR;
 		}
 
-		if (pending_clients.size() + clients.size() >= config.adhocctl_max_num_sessions){
+		if (pending_clients.size() + clients.size() >= (uint32_t)config.adhocctl_max_num_sessions){
 			LOG_TS("%s: warning, new connection from %s dropped as maximum number of adhocctl sessions (%d) has been reached\n", __func__, peer_addr.c_str(), config.adhocctl_max_num_sessions);
 			native_close(accept_status);
 			continue;
@@ -439,7 +439,7 @@ ServerPumpStatus Server::pump(){
 			return ServerPumpStatus::ERROR;
 		}
 
-		if (pending_clients.size() + clients.size() >= config.adhocctl_max_num_sessions){
+		if (pending_clients.size() + clients.size() >= (uint32_t)config.adhocctl_max_num_sessions){
 			LOG_TS("%s: warning, new connection from %s dropped as maximum number of adhocctl sessions (%d) has been reached\n", __func__, peer_addr.c_str(), config.adhocctl_max_num_sessions);
 			enet_server->close(peer_ref);
 			continue;

@@ -52,7 +52,7 @@ static std::string get_pdp_session_name(const char *mac, uint16_t port){
 PendingSessionPumpStatus PendingSession::pump(std::unordered_map<std::string, Session> &global_sessions, const aemu_postoffice_adhocctl_server::snapshot &adhocctl_snapshot){
 	char buf[sizeof(aemu_postoffice_init)];
 
-	if ((std::chrono::high_resolution_clock::now() - this->create_time) / std::chrono::milliseconds(1) > this->config->session_init_time_limit_ms){
+	if ((uint64_t)((std::chrono::high_resolution_clock::now() - this->create_time) / std::chrono::milliseconds(1)) > this->config->session_init_time_limit_ms){
 		LOG_TS("%s: session creation for %s timed out\n", __func__, this->client_addr.c_str());
 		close_socket();
 		return PendingSessionPumpStatus::TIMEOUT;
@@ -303,7 +303,7 @@ SessionPumpStatus Session::pump_connect(){
 	if (this->phase != SessionPhase::PTP_CONNECTING){
 		return SessionPumpStatus::CONNECTED;
 	}
-	if ((std::chrono::high_resolution_clock::now() - this->create_time) / std::chrono::milliseconds(1) > this->config->connect_time_limit_ms){
+	if ((uint64_t)((std::chrono::high_resolution_clock::now() - this->create_time) / std::chrono::milliseconds(1)) > this->config->connect_time_limit_ms){
 		return SessionPumpStatus::TIMEOUT;
 	}
 	return SessionPumpStatus::SUCCESS;
@@ -403,7 +403,7 @@ SessionPumpStatus Session::pump_from_client(){
 					aemu_postoffice_pdp *header = (aemu_postoffice_pdp *)buf;
 					memcpy(header->addr, this->from_mac.data(), 6);
 					header->port = this->from_port;
-					header->size = this->data_size;
+					header->size = (uint32_t)this->data_size;
 					SendListItem send_req = {
 						this->pdp_data_target,
 						this->from_mac,
@@ -425,7 +425,7 @@ SessionPumpStatus Session::pump_from_client(){
 					this->from_client_data_buffer.erase(0, this->data_size);
 
 					aemu_postoffice_ptp_data *header = (aemu_postoffice_ptp_data *)buf;
-					header->size = this->data_size;
+					header->size = (uint32_t)this->data_size;
 					SendListItem send_req = {
 						this->get_peer_identifier(),
 						this->from_mac,
@@ -466,7 +466,7 @@ SessionPumpStatus Session::pump_to_client(){
 		}
 
 		if (enet_server == NULL){
-			int send_status = native_send(this->sock_fd, to_client_data_buffer.data(), to_client_data_buffer.length());
+			int send_status = native_send(this->sock_fd, to_client_data_buffer.data(), (int)to_client_data_buffer.length());
 			if (send_status < 0){
 				int error = native_get_last_socket_error();
 				if (native_error_is_would_block(error)){
@@ -491,7 +491,6 @@ SessionPumpStatus Session::pump_to_client(){
 					if (to_client_data_buffer.size() < sizeof(struct aemu_postoffice_ptp_connect)){
 						return SessionPumpStatus::SUCCESS;
 					}
-					struct aemu_postoffice_ptp_connect *header = (struct aemu_postoffice_ptp_connect *)to_client_data_buffer.data();
 					packet_size = sizeof(struct aemu_postoffice_ptp_connect);
 					break;
 				}
@@ -517,11 +516,11 @@ SessionPumpStatus Session::pump_to_client(){
 					exit(1);
 				}
 			}
-			if (to_client_data_buffer.size() < packet_size){
+			if (to_client_data_buffer.size() < (uint32_t)packet_size){
 				return SessionPumpStatus::SUCCESS;
 			}
 			aemu_postoffice_enet::EnetSendStatus status;
-			int send_status = enet_server->send(sock_fd, to_client_data_buffer.data(), packet_size, 0, enet_reliable, status);
+			enet_server->send(sock_fd, to_client_data_buffer.data(), packet_size, 0, enet_reliable, status);
 			if (status != aemu_postoffice_enet::EnetSendStatus::SUCCESS){
 				LOG("%s: enet error %d on session %s with client %s\n",  __func__, status, this->get_identifier().c_str(), this->client_addr.c_str());
 				return SessionPumpStatus::SOCKET_CLOSED;

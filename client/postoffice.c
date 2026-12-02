@@ -222,7 +222,7 @@ static bool create_and_init_socket(const struct aemu_postoffice_sock_addr *addr4
 		return false;
 	}
 
-	return sock;
+	return true;
 }
 
 static void *pdp_create(const struct aemu_postoffice_sock_addr *addr4, const struct aemu_postoffice_sock6_addr *addr6, const char *pdp_mac, int pdp_port, bool enet, bool enet_reliable, bool (*abort_connection)(void *arg), void *abort_connection_arg, int *state){
@@ -504,7 +504,7 @@ int pdp_recv(void *pdp_handle, char *pdp_mac, int *pdp_port, char *buf, int *len
 	peek_ring_buf((uint8_t *)&header, sizeof(header), (uint8_t *)session->recv_ring_buf, sizeof(session->recv_ring_buf), session->recv_ring_buf_start, session->recv_ring_buf_used);
 	*pdp_port = header.port;
 	memcpy(pdp_mac, header.addr, 6);
-	if (header.size > *len){
+	if (header.size > (uint32_t)*len){
 		*len = header.size;
 		return AEMU_POSTOFFICE_CLIENT_SESSION_DATA_TRUNC;
 	}
@@ -553,7 +553,7 @@ int pdp_peek_next_size(void *pdp_handle){
 
 	aemu_postoffice_pdp header;
 	peek_ring_buf((uint8_t *)&header, sizeof(header), (uint8_t *)session->recv_ring_buf, sizeof(session->recv_ring_buf), session->recv_ring_buf_start, session->recv_ring_buf_used);
-	if (session->buffered_data >= header.size){
+	if ((uint32_t)session->buffered_data >= header.size){
 		return header.size;
 	}
 	return AEMU_POSTOFFICE_CLIENT_SESSION_WOULD_BLOCK;

@@ -52,7 +52,7 @@ Client::~Client(){
 }
 
 static bool client_sent_too_much(const std::string &recv_buf, struct aemu_postoffice_server::config *config, Client *client){
-	if (recv_buf.length() > config->adhocctl_data_queue_size_limit_byte){
+	if (recv_buf.length() > (uint32_t)config->adhocctl_data_queue_size_limit_byte){
 		LOG_TS("%s: client %s %s is sending too much data\n", __func__, mac_bytes_to_mac_string(client->get_mac()).c_str(), client->get_socket_name().c_str());
 		return true;
 	}
@@ -60,7 +60,7 @@ static bool client_sent_too_much(const std::string &recv_buf, struct aemu_postof
 }
 
 static ServerToClientOpQueueStatus check_send_queue_size(const std::string &send_buf, struct aemu_postoffice_server::config *config, Client *client){
-	if (send_buf.length() > config->adhocctl_data_queue_size_limit_byte){
+	if (send_buf.length() > (uint32_t)config->adhocctl_data_queue_size_limit_byte){
 		LOG_TS("%s: client %s %s is not receiving data timely\n", __func__, mac_bytes_to_mac_string(client->get_mac()).c_str(), client->get_socket_name().c_str());
 		return ServerToClientOpQueueStatus::OVERFLOW;
 	}
@@ -187,7 +187,6 @@ ServerToClientOpQueueStatus Client::connect_notify(Client *peer){
 bool Client::should_send_and_filter_chat(std::string &msg){
 	auto now = std::chrono::high_resolution_clock::now();
 	if ((now - last_chat_message_send) / std::chrono::milliseconds(1) < config->adhocctl_chat_min_interval_ms){
-		char chat_too_frequent_message_buf[256] = {0};
 		chat("Server", config->adhocctl_chat_slow_down_message);
 		return false;
 	}
@@ -266,7 +265,7 @@ ClientPumpStatus Client::process_recv_buf_v1(){
 				return ClientPumpStatus::ERROR;
 		}
 
-		if (recv_buf.length() < packet_size){
+		if (recv_buf.length() < (uint32_t)packet_size){
 			if (processed_packet){
 				last_seen = std::chrono::high_resolution_clock::now();
 			}
@@ -381,7 +380,7 @@ ClientPumpStatus Client::process_recv_buf_v1(){
 				op.mac = mac;
 				op.op = ClientOp::CHAT;
 				char buf[sizeof(packet->message) + 1] = {0};
-				strncpy(buf, packet->message, sizeof(packet->message));
+				strncpy(buf, packet->message, sizeof(buf) - 1);
 				op.chat.msg = std::string(buf);
 
 				if (!should_send_and_filter_chat(op.chat.msg)){
@@ -409,7 +408,7 @@ ClientPumpStatus Client::pump_from_client(){
 		}
 	}
 
-	if ((std::chrono::high_resolution_clock::now() - last_seen) / std::chrono::milliseconds(1) > config->adhocctl_timeout_ms){
+	if ((uint64_t)((std::chrono::high_resolution_clock::now() - last_seen) / std::chrono::milliseconds(1)) > config->adhocctl_timeout_ms){
 		LOG_TS("%s: client %s %s has timed out\n", __func__, get_socket_name().c_str(), mac_bytes_to_mac_string(mac).c_str());
 		return ClientPumpStatus::TIMEDOUT;
 	}

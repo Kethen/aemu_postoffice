@@ -85,7 +85,7 @@ bool banlist_ip_addr_or_network::matches(const struct banlist_ip_addr_or_network
 
 	if (bits_to_check != 0){
 		uint8_t mask = 0xff << (8 - bits_to_check);
-		if (data[bytes_to_check] & mask != ip_addr.data[bytes_to_check] & mask){
+		if ((data[bytes_to_check] & mask) != (ip_addr.data[bytes_to_check] & mask)){
 			return false;
 		}
 	}

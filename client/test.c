@@ -885,7 +885,6 @@ void adhocctl_init(){
 	static const uint8_t mac_c[6] = {0xcc, 0xdd, 0xee, 0x11, 0x22, 0x33};
 	uint16_t port_a = 12345;
 	uint16_t port_b = 23456;
-	uint16_t port_c = 34567;
 	int state = 0;
 	void *pdp_handle = pdp_create_v4(&local_addr, (const char *)mac_a, port_a, false, false, NULL, NULL, &state);
 	if (pdp_handle == NULL){
@@ -927,7 +926,6 @@ void adhocctl_init(){
 	char gamecode[] = "UCUS98632";
 	char gamecode_2[] = "UCES01245";
 	char group[8] = "abcd1234";
-	int channel = 1;
 
 	adhocctl_handle_a = create_adhocctl_v1_session_v4(&adhocctl_addr, &adhocctl_bind_addr, gamecode, nickname_a, (const char *)mac_a, false, NULL, NULL);
 	if (adhocctl_handle_a == NULL){
@@ -994,6 +992,7 @@ void *enet_pump_func(void *arg){
 			sleep_ms(final_frametime - timespent_ms);
 		}
 	}
+	return NULL;
 }
 
 bool stop_adhocctl_pinging = false;
@@ -1030,6 +1029,7 @@ void *adhocctl_ping_func(void *arg){
 
 		sleep_ms(500);
 	}
+	return NULL;
 }
 
 int main(){

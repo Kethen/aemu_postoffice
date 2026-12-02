@@ -268,7 +268,7 @@ int main(int argc, char **argv){
 			struct aemu_postoffice_adhocctl_server::banlist new_banlist;
 			bool banlist_changed = false;
 			bool banlist_parse_result = aemu_postoffice_adhocctl_server::parse_banlist_from_json(banlist_path, new_banlist);
-			if (game_db_parse_result){
+			if (banlist_parse_result){
 				banlist_changed = !banlist_same(banlist, new_banlist);
 			}
 
