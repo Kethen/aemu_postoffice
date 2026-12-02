@@ -352,7 +352,7 @@ ServerPumpStatus Server::pump(){
 			return ServerPumpStatus::LISTEN_SOCK_DEAD;
 		}
 
-		if (this->pending_sessions.size() + this->sessions.size() >= this->config.max_num_sessions){
+		if (this->pending_sessions.size() + this->sessions.size() >= (uint32_t)this->config.max_num_sessions){
 			LOG_TS("%s: warning, new relay connection from %s dropped as maximum number of sessions (%d) has been reached\n", __func__, peer_addr.c_str(), config.max_num_sessions);
 			native_close(accept_status);
 			continue;
@@ -376,7 +376,7 @@ ServerPumpStatus Server::pump(){
 			return ServerPumpStatus::LISTEN_SOCK_DEAD;
 		}
 
-		if (this->pending_sessions.size() + this->sessions.size() >= this->config.max_num_sessions){
+		if (this->pending_sessions.size() + this->sessions.size() >= (uint32_t)this->config.max_num_sessions){
 			LOG_TS("%s: warning, new relay connection from %s dropped as maximum number of sessions (%d) has been reached\n", __func__, peer_addr.c_str(), config.max_num_sessions);
 			enet_server->close(ref);
 			continue;

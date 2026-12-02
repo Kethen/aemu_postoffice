@@ -131,21 +131,6 @@ void deinit_enet(){
 }
 
 // there is only little endian now
-static uint32_t _ntohl(uint32_t net){
-	uint32_t host = 0;
-	uint8_t *host_bytes = (uint8_t *)&host;
-	uint8_t *net_bytes = (uint8_t *)&net;
-	host_bytes[0] = net_bytes[3];
-	host_bytes[1] = net_bytes[2];
-	host_bytes[2] = net_bytes[1];
-	host_bytes[3] = net_bytes[0];
-	return host;
-}
-
-static uint32_t _htonl(uint32_t host){
-	return _ntohl(host);
-}
-
 static uint16_t _ntohs(uint16_t net){
 	uint16_t host = 0;
 	uint8_t *host_bytes = (uint8_t *)&host;
@@ -153,10 +138,6 @@ static uint16_t _ntohs(uint16_t net){
 	host_bytes[0] = net_bytes[1];
 	host_bytes[1] = net_bytes[0];
 	return host;
-}
-
-static uint16_t _htons(uint16_t host){
-	return _ntohs(host);
 }
 
 static void *_connect_enet(const ENetAddress *addr, int channels){

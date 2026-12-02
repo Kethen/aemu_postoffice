@@ -516,7 +516,7 @@ SessionPumpStatus Session::pump_to_client(){
 					exit(1);
 				}
 			}
-			if (to_client_data_buffer.size() < packet_size){
+			if (to_client_data_buffer.size() < (uint32_t)packet_size){
 				return SessionPumpStatus::SUCCESS;
 			}
 			aemu_postoffice_enet::EnetSendStatus status;

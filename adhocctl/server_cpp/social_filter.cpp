@@ -93,7 +93,7 @@ std::string social_filter::censor_string(const std::string &in){
 			char *ret_lowered = ret_lowered_buf.get_buf();
 			ret_lowered[ret.size()] = '\0';
 
-			for (int i = 0;i < ret.size();i++){
+			for (int i = 0;i < (int)ret.size();i++){
 				ret_lowered[i] = tolower(ret_bytes[i]);
 			}
 
@@ -111,7 +111,7 @@ std::string social_filter::censor_string(const std::string &in){
 		memset(ret_processing, 0, ret.size() + 1);
 		const char *ret_bytes = ret.c_str();
 		int offset = 0;
-		for (int i = 0;i < ret.size();i++){
+		for (int i = 0;i < (int)ret.size();i++){
 			char c = tolower(ret_bytes[i]);
 			if (c >= 'a' && c <= 'z'){
 				ret_processing[offset] = c;

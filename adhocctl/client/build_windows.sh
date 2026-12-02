@@ -3,7 +3,7 @@ set -xe
 CC=x86_64-w64-mingw32-gcc
 CPPC=x86_64-w64-mingw32-g++
 
-BUILD_FLAGS="-fPIC -g -O2 -Wformat"
+BUILD_FLAGS="-fPIC -g -O2 -Wall"
 
 $CC $BUILD_FLAGS -c adhocctl.c -o adhocctl.o
 $CC $BUILD_FLAGS -c adhocctl_mem.c -o adhocctl_mem.o

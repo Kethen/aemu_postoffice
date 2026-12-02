@@ -261,6 +261,7 @@ void *enet_pump_func(void *arg){
 			sleep_ms(final_frametime - timespent_ms);
 		}
 	}
+	return NULL;
 }
 
 int main(){

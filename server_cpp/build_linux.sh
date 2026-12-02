@@ -12,10 +12,10 @@ SRC="log native_socket_linux session server semaphore main enet enet_impl ../adh
 
 DEBUG=${DEBUG:-false}
 
-BUILD_FLAGS="-g -O2 -fPIC --std=c++20 -Wformat"
+BUILD_FLAGS="-g -O2 -fPIC --std=c++20 -Wall"
 if $DEBUG
 then
-	BUILD_FLAGS="-g -O0 -fPIC --std=c++20 -fsanitize=leak -Wformat"
+	BUILD_FLAGS="-g -O0 -fPIC --std=c++20 -fsanitize=leak -Wall"
 fi
 
 LINK_FLAGS=""

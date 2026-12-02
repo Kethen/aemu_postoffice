@@ -3,7 +3,7 @@ set -xe
 CC=x86_64-w64-mingw32-gcc
 CPPC=x86_64-w64-mingw32-g++
 
-BUILD_FLAGS="-fPIC -g -O2 -Wformat"
+BUILD_FLAGS="-fPIC -g -O2 -Wall"
 
 C_SRC="log_impl_stdc postoffice sock_impl_windows postoffice_mem_stdc ../adhocctl/client/adhocctl ../adhocctl/client/adhocctl_mem list enet"
 CPP_SRC="mutex_impl_cpp delay_impl_cpp"
