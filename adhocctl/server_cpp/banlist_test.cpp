@@ -187,7 +187,18 @@ int main(){
 	}
 
 	// test rule matching
-	loaded_list = loaded_list_2;
+	test_json["ban"] = nlohmann::json::array();
+	test_json["ban"].push_back("127.0.0.0/24");
+	test_json["ban"].push_back("::ffff:128.0.0.0/120");
+	test_json["ban"].push_back("129.0.0.1");
+	test_json["ban"].push_back("::ffff:130.0.0.1");
+	test_json["ban"].push_back("131.0.0.0/25");
+	write_file("test_banlist.json", test_json.dump());
+	load_status = parse_banlist_from_json("test_banlist.json", loaded_list);
+	if (load_status != true){
+		printf("%s, %d: valid banlist loaded as invalid\n", __func__, __LINE__);
+		exit(1);
+	}
 
 	struct banlist_ip_addr_or_network ip;
 	ip.from_string("127.0.0.1");
@@ -220,6 +231,11 @@ int main(){
 		printf("%s, %d: banned ip is not resolved as banned\n", __func__, __LINE__);
 		exit(1);
 	}
+	ip.from_string("131.0.0.127");
+	if (!loaded_list.ban.is_banned(ip)){
+		printf("%s, %d: banned ip is not resolved as banned\n", __func__, __LINE__);
+		exit(1);
+	}
 
 	ip.from_string("129.0.0.2");
 	if (loaded_list.ban.is_banned(ip)){
@@ -227,6 +243,11 @@ int main(){
 		exit(1);
 	}
 	ip.from_string("130.0.0.2");
+	if (loaded_list.ban.is_banned(ip)){
+		printf("%s, %d: non banned ip is resolved as banned\n", __func__, __LINE__);
+		exit(1);
+	}
+	ip.from_string("131.0.0.128");
 	if (loaded_list.ban.is_banned(ip)){
 		printf("%s, %d: non banned ip is resolved as banned\n", __func__, __LINE__);
 		exit(1);
