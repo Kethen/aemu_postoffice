@@ -187,7 +187,6 @@ ServerToClientOpQueueStatus Client::connect_notify(Client *peer){
 bool Client::should_send_and_filter_chat(std::string &msg){
 	auto now = std::chrono::high_resolution_clock::now();
 	if ((now - last_chat_message_send) / std::chrono::milliseconds(1) < config->adhocctl_chat_min_interval_ms){
-		char chat_too_frequent_message_buf[256] = {0};
 		chat("Server", config->adhocctl_chat_slow_down_message);
 		return false;
 	}

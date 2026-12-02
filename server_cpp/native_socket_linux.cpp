@@ -68,7 +68,6 @@ bool native_error_is_accept_transient(int error){
 }
 
 AddrFamily get_addr_family(std::string ip){
-	int family = AF_INET6;
 	struct in6_addr addr6;
 	struct in_addr addr4;
 	if (inet_pton(AF_INET6, ip.c_str(), (void *)&addr6) == 1){
@@ -81,7 +80,6 @@ AddrFamily get_addr_family(std::string ip){
 }
 
 AddrFamily get_ip6_bytes(const std::string &ip, uint8_t *buf){
-	int family = AF_INET6;
 	struct in6_addr addr6;
 	struct in_addr addr4;
 	if (inet_pton(AF_INET6, ip.c_str(), (void *)&addr6) == 1){

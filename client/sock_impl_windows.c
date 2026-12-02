@@ -60,7 +60,7 @@ static int connect_with_timeout(int sock, native_sock_addr *addr, int addrlen, i
 		if (result == -1){
 			LARGE_INTEGER now = {0};
 			QueryPerformanceCounter(&now);
-			int ms_since_begin = (now.QuadPart - begin.QuadPart) * 1000 / ticks_per_seconds.QuadPart;
+			int ms_since_begin = (int)((now.QuadPart - begin.QuadPart) * 1000 / ticks_per_seconds.QuadPart);
 			if (ms_since_begin > timeout_ms || (abort_connection != NULL && abort_connection(abort_connection_arg))){
 				*error = WSAETIMEDOUT;
 				ret = -1;
@@ -115,7 +115,7 @@ int native_connect_tcp_sock(const struct aemu_postoffice_sock_addr *addr4, const
 		LOG("%s: failed creating socket, %d\n", __func__, WSAGetLastError());
 		return AEMU_POSTOFFICE_CLIENT_SESSION_NETWORK;
 	}
-	int sock = win_sock;
+	int sock = (int)win_sock;
 
 	if (bind_addr4 != NULL){
 		native_sock_addr bind_addr;

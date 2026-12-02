@@ -467,7 +467,7 @@ int BasicEnetClient::recv(int peer_ref, char *buf, int buf_len, int channel, Ene
 	}
 
 	const auto &packet = channel_buf->second.front();
-	int packet_size = packet.size();
+	int packet_size = (int)packet.size();
 	if (packet_size > buf_len){
 		status = EnetRecvStatus::BUFFER_TOO_SMALL;
 		return -1;
@@ -521,7 +521,7 @@ int BasicEnetClient::get_incoming_data(int peer_ref, int channel){
 	}
 	int size = 0;
 	for (const auto &packet : channel_buf->second){
-		size += packet.size();
+		size += (int)packet.size();
 	}
 	return size;
 }
@@ -542,7 +542,7 @@ int BasicEnetClient::get_outgoing_data(int peer_ref, int channel){
 		if (send_op.channel != channel){
 			continue;
 		}
-		size += send_op.data.size();
+		size += (int)send_op.data.size();
 	}
 
 	return size;
