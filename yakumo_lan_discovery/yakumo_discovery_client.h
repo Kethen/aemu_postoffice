@@ -28,9 +28,9 @@ struct yakumo_discovery_client_event{
 extern "C" {
 #endif
 
-void *create_yakumo_discovery_client(uint16_t adhocctl_port, uint16_t relay_port, char *product, char *name, bool is_server, uint64_t time_now_ms); // 9 bytes + 1 null termination product, 31 bytes + 1 null termination name
+void *create_yakumo_discovery_client(uint16_t adhocctl_port, uint16_t relay_port, char *product, char *name, bool is_server); // 9 bytes + 1 null termination product, 31 bytes + 1 null termination name
 void update_player_count_yakumo_discovery_client(void *handle, int num_players);
-void pump_yakumo_discovery_client(void *handle, struct yakumo_discovery_client_event *event, uint64_t time_now_ms);
+void pump_yakumo_discovery_client(void *handle, struct yakumo_discovery_client_event *event);
 void destroy_yakumo_discovery_client(void *handle);
 
 #ifdef __cplusplus
