@@ -85,14 +85,14 @@ int native_recvfrom(int fd, char *buf, int size, const struct aemu_postoffice_so
 		return -1;
 	}
 
-	if (addr4.sin_family == AF_INET && addr4 != NULL){
-		addr4->addr = native_addr4.sin_addr.s_addr;
-		addr4->port = native_addr4.sin_port;
+	if (native_addr4->sin_family == AF_INET && addr4 != NULL){
+		addr4->addr = native_addr4->sin_addr.s_addr;
+		addr4->port = native_addr4->sin_port;
 	}
 
-	if (addr6.sin6_family == AF_INET6 && addr6 != NULL){
-		memcpy(addr6.addr, native_addr6.sin6_addr.s6_addr, 16);
-		addr6->port = native_addr6.sin6_port;
+	if (native_addr6->sin6_family == AF_INET6 && addr6 != NULL){
+		memcpy(addr6->addr, native_addr6->sin6_addr.s6_addr, 16);
+		addr6->port = native_addr6->sin6_port;
 	}
 
 	return recv_status;

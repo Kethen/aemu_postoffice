@@ -30,6 +30,7 @@ extern "C" {
 
 void *create_yakumo_discovery_client(uint16_t adhocctl_port, uint16_t relay_port, char *product, char *name, bool is_server); // 9 bytes + 1 null termination product, 31 bytes + 1 null termination name
 void update_player_count_yakumo_discovery_client(void *handle, int num_players);
+void query_server(void *handle, uint32_t addr); // net order ipv4 addr
 void pump_yakumo_discovery_client(void *handle, struct yakumo_discovery_client_event *event);
 void destroy_yakumo_discovery_client(void *handle);
 
