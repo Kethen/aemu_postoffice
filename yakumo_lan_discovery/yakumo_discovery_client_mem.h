@@ -5,18 +5,19 @@
 #include <stdbool.h>
 
 #include "yakumo_discovery_packets.h"
+#include "yakump_discovery_client.h"
 
 struct yakumo_discovery_client{
 	bool slot_in_use;
 	uint16_t adhocctl_port;
 	uint16_t relay_port;
-	char product[10];
 	char name[32];
 	bool is_server;
-	uint64_t last_pump_ms;
-	bool never_pumped;
+	uint64_t last_announce_ms;
+	bool never_announced;
 	int sock_fd;
-	int num_players;
+	int version;
+	bool broken;
 };
 
 extern const int num_slots;

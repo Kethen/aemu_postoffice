@@ -9,7 +9,7 @@
 #include "../client/log_impl.h"
 #include "sock_impl_udp.h"
 
-int native_open_udp_sock(bool ipv6, const struct aemu_postoffice_sock_addr *addr4, const struct aemu_postoffice_sock6_addr *addr6){
+int native_open_udp_sock(bool ipv6, bool broadcast, const struct aemu_postoffice_sock_addr *addr4, const struct aemu_postoffice_sock6_addr *addr6){
 	struct sockaddr_in6 native_addr6 = {0};
 	struct sockaddr_in native_addr4 = {0};
 
@@ -61,6 +61,14 @@ int native_open_udp_sock(bool ipv6, const struct aemu_postoffice_sock_addr *addr
 	int sockopt = 2626560;
 	setsockopt(fd, SOL_SOCKET, SO_SNDBUF, &sockopt, sizeof(sockopt));
 	setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &sockopt, sizeof(sockopt));
+
+	sockopt = 1
+	setsockopt(sock_fd, SOL_SOCKET, SO_REUSEADDR, &sockopt, sizeof(sockopt));
+
+	if (broadcast){
+		sockopt = 1;
+		setsockopt(sock_fd, SOL_SOCKET, SO_BROADCAST, &sockopt, sizeof(sockopt));
+	}
 
 	int flags = fcntl(fd, F_GETFL, 0);
 	flags |= O_NONBLOCK;

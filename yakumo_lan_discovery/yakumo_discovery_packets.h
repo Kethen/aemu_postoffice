@@ -14,8 +14,10 @@ enum yakumo_discovery_packet_type{
 	YAKUMO_DISCOVERY_PACKET_TYPE_QUERY = 2;
 };
 
+#define YAKUMO_DISCOVERY_MAGIC "YKAH"
+
 struct yakumo_discovery_packet_base{
-	char magic[4];
+	char magic[4]; // Y A K U
 	uint8_t version;
 	uint8_t type;
 };
