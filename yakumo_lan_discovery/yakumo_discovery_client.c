@@ -125,6 +125,7 @@ void pump_yakumo_discovery_client(void *handle, struct yakumo_discovery_client_e
 		}
 	}
 
+	int packet_processed = 0;
 	while (true){
 		struct aemu_postoffice_sock_addr from_addr = {0};
 		const char recv_buf[128];
@@ -133,13 +134,20 @@ void pump_yakumo_discovery_client(void *handle, struct yakumo_discovery_client_e
 
 		int recv_status = native_recvfrom(slot->sock_fd, recv_buf, sizeof(recv_buf), &from_addr, NULL);
 		if (recv_status == AEMU_POSTOFFICE_CLIENT_SESSION_WOULD_BLOCK){
-			break;
+			if (packet_processed == 0) {
+				event->type = YAKUMO_DISCOVERY_CLIENT_EVENT_IDLE;
+			} else {
+				event->type = YAKUMO_DISCOVERY_CLIENT_EVENT_KEEP_GOING;
+			}
+			return;
 		} else if (recv_status < 0){
 			event->type = YAKUMO_DISCOVERY_CLIENT_EVENT_ERROR;
 			slot->broken = true;
 			LOG("%s: client flagged as broken with announcement receiving failure\n", __func__);
 			return;
 		}
+
+		packet_processed++;
 
 		if (recv_status < sizeof(struct yakumo_discovery_packet_base)){
 			// unknown packet
