@@ -18,6 +18,7 @@ struct yakumo_discovery_client{
 	int sock_fd;
 	int version;
 	bool broken;
+	bool broadcast;
 };
 
 extern const int num_slots;

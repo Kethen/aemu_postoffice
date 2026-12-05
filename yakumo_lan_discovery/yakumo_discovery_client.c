@@ -14,8 +14,11 @@
 
 #define YAKUMO_DISCOVERY_PORT 27314
 #define YAKUMO_DISCOVERY_INTERVAL_MS 1000
+// XXX not sure if I should deal with multicasting here, or just go for bind + broadcast, and leave it as one client per bind()
+static const uint8_t _YAKUMO_MULTICAST_ADDR[] = {239, 255, 27, 14};
+#define YAKUMO_MULTICAST_ADDR (*(uint32_t *)_YAKUMO_MULTICAST_ADDR);
 
-void *create_yakumo_discovery_client(int bind_addr, uint16_t adhocctl_port, uint16_t relay_port, char *name, int version){
+void *create_yakumo_discovery_client(int bind_addr, bool broadcast, uint16_t adhocctl_port, uint16_t relay_port, char *name, int version){
 	struct yakumo_discovery_client *new_slot = NULL;
 	for (int i = 0;i < num_slots;i++){
 		if (!slots[i].slot_in_use){
@@ -35,13 +38,14 @@ void *create_yakumo_discovery_client(int bind_addr, uint16_t adhocctl_port, uint
 	new_slot->never_announced = true;
 	new_slot->version = version;
 	new_slot->broken = false;
+	new_slot->broadcast = broadcast;
 
 	struct aemu_postoffice_sock_addr addr = {
 		.addr = bind_addr,
 		.port = htons(YAKUMO_DISCOVERY_PORT),
 	};
 
-	new_slot->sock_fd = native_open_udp_sock(false, true, addr, NULL);
+	new_slot->sock_fd = native_open_udp_sock(false, broadcast, addr, NULL);
 
 	if (new_slot->sock_fd < 0){
 		LOG("%s: failed creating socket\n", __func__);
@@ -62,10 +66,10 @@ void query_server(void *handle, uint32_t addr){
 	// TODO send query packet to server
 }
 
-static bool send_announcements(int fd, uint32_t to_addr, struct yakumo_discovery_client_announcement_game *games, int num_games, int version, int adhocctl_port, int relay_port const char *name){
+static bool send_announcements(int fd, uint32_t to_addr, uint16_t to_port, struct yakumo_discovery_client_announcement_game *games, int num_games, int version, int adhocctl_port, int relay_port const char *name){
 	struct aemu_postoffice_sock_addr addr = {
 		.addr = to_addr,
-		.port = YAKUMO_DISCOVERY_PORT
+		.port = to_port
 	};
 
 	switch(version){
@@ -110,10 +114,10 @@ void pump_yakumo_discovery_client(void *handle, struct yakumo_discovery_client_e
 		return;
 	}
 
-	if (games != NULL){
+	if (games != NULL && slot->broadcast){
 		uint64_t now = now_ms();
 		if (now - slot->last_announce_ms >= YAKUMO_DISCOVERY_INTERVAL_MS || slot->never_announced){
-			bool send_status = send_announcements(slot->sock_fd, INADDR_BROADCAST, games, num_games, slot->version, slot->adhocctl_port, slot->relay_port, slot->name);
+			bool send_status = send_announcements(slot->sock_fd, INADDR_BROADCAST, YAKUMO_DISCOVERY_PORT, games, num_games, slot->version, slot->adhocctl_port, slot->relay_port, slot->name);
 			if (!send_status){
 				event->type = YAKUMO_DISCOVERY_CLIENT_EVENT_ERROR;
 				slot->broken = true;
@@ -186,7 +190,7 @@ void pump_yakumo_discovery_client(void *handle, struct yakumo_discovery_client_e
 						if (game == NULL){
 							continue;
 						}
-						bool send_status = send_announcements(slot->sock_fd, from_addr, games, num_games, slot->version, slot->adhocctl_port, slot->relay_port, slot->name);
+						bool send_status = send_announcements(slot->sock_fd, from_addr.addr, from_addr.port, games, num_games, slot->version, slot->adhocctl_port, slot->relay_port, slot->name);
 						continue;
 					}
 					default:{
