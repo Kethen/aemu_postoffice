@@ -140,6 +140,7 @@ bool parse_config_from_json(std::string path, struct config &out, std::unordered
 	PARSE_INTEGER(yakumo_discovery_port);
 	PARSE_INTEGER(yakumo_discovery_announcement_interval_ms)
 	PARSE_STRING_SET(yakumo_discovery_force_broadcast_games);
+	PARSE_INTEGER(yakumo_discovery_server_expire_ms);
 
 	#undef PARSE_INTEGER
 	#undef PARSE_STRING
@@ -267,6 +268,7 @@ void dump_config_to_log(const struct config &config){
 	DUMP_INTEGER(yakumo_discovery_port);
 	DUMP_INTEGER(yakumo_discovery_announcement_interval_ms)
 	DUMP_STRING_LIST(yakumo_discovery_force_broadcast_games);
+	DUMP_INTEGER(yakumo_discovery_server_expire_ms);
 
 	#undef DUMP_INTEGER
 	#undef DUMP_STRING
@@ -329,6 +331,7 @@ bool merge_config(struct config &merge_into, const struct config &merge_from){
 	NO_RUNTIME_CHANGE(yakumo_discovery_port);
 	COPY(yakumo_discovery_announcement_interval_ms);
 	COPY(yakumo_discovery_force_broadcast_games);
+	COPY(yakumo_discovery_server_expire_ms);
 
 	return config_changed;
 }

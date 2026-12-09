@@ -91,6 +91,7 @@ int main(){
 	SHOULD_BE_DEFAULTED(yakumo_discovery_port);
 	SHOULD_BE_DEFAULTED(yakumo_discovery_announcement_interval_ms);
 	SHOULD_BE_DEFAULTED(yakumo_discovery_force_broadcast_games);
+	SHOULD_BE_DEFAULTED(yakumo_discovery_server_expire_ms);
 
 	#define ASSIGN_DEFAULT(name) { \
 		test_config[STR(name)] = default_config.name; \
@@ -131,6 +132,7 @@ int main(){
 	ASSIGN_DEFAULT(yakumo_discovery_port);
 	ASSIGN_DEFAULT(yakumo_discovery_announcement_interval_ms);
 	ASSIGN_DEFAULT(yakumo_discovery_force_broadcast_games);
+	ASSIGN_DEFAULT(yakumo_discovery_server_expire_ms);
 
 	write_to_file(test_config.dump(), test_config_path);
 
@@ -193,6 +195,7 @@ int main(){
 	CHECK_DEFAULT(yakumo_discovery_port);
 	CHECK_DEFAULT(yakumo_discovery_announcement_interval_ms);
 	CHECK_DEFAULT(yakumo_discovery_force_broadcast_games);
+	CHECK_DEFAULT(yakumo_discovery_server_expire_ms);
 
 	test_config["enable_adhocctl"] = false;
 	write_to_file(test_config.dump(), test_config_path);
