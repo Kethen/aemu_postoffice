@@ -116,6 +116,9 @@ struct config {
 	std::unordered_set<std::string> yakumo_discovery_force_broadcast_games = {
 		"ULJM05800", // this lets yakumo see the server on lan discovery
 	};
+
+	// how long it takes for a peer server to be considered gone
+	uint64_t yakumo_discovery_server_expire_ms = 5000;
 };
 
 bool parse_config_from_json(std::string path, struct config &out, std::unordered_set<std::string> &defaulted_keys, std::unordered_set<std::string> &forced_keys);
