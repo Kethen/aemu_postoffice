@@ -78,6 +78,31 @@ bool parse_config_from_json(std::string path, struct config &out, std::unordered
 			out.name = itr.value(); \
 		} \
 	}
+	#define PARSE_STRING_SET(name) { \
+		auto itr = parsed_json.find(STR(name)); \
+		if (itr == parsed_json.end()){ \
+			LOG("%s: %s is missing from config, using default\n", __func__, STR(name)); \
+			good_config = false; \
+			out.name = default_config.name; \
+			defaulted_keys.insert(std::string(STR(name))); \
+		} else if (!itr.value().is_array()){ \
+			LOG("%s: %s is not an array, using default\n", __func__, STR(name)); \
+			good_config = false; \
+			out.name = default_config.name; \
+			defaulted_keys.insert(std::string(STR(name))); \
+		} else { \
+			for (auto const &value : itr.value()){ \
+				if (!value.is_string()){ \
+					LOG("%s: %s has non string member, using default\n", __func__, STR(name)); \
+					good_config = false; \
+					out.name = default_config.name; \
+					defaulted_keys.insert(std::string(STR(name))); \
+					break; \
+				} \
+				out.name.insert(value); \
+			} \
+		} \
+	}
 
 	PARSE_INTEGER(target_tick_interval_ms);
 	PARSE_INTEGER(target_tick_interval_idle_ms);
@@ -111,10 +136,15 @@ bool parse_config_from_json(std::string path, struct config &out, std::unordered
 	PARSE_STRING(metadata_website);
 	PARSE_STRING(metadata_admin_email);
 	PARSE_STRING(metadata_owner_name);
+	PARSE_BOOL(enable_yakumo_discovery);
+	PARSE_INTEGER(yakumo_discovery_port);
+	PARSE_INTEGER(yakumo_discovery_announcement_interval_ms)
+	PARSE_STRING_SET(yakumo_discovery_force_broadcast_games);
 
 	#undef PARSE_INTEGER
 	#undef PARSE_STRING
 	#undef PARSE_BOOL
+	#undef PARSE_STRING_SET
 
 	// validation and sanitization
 
@@ -194,6 +224,12 @@ void dump_config_to_log(const struct config &config){
 	#define DUMP_BOOL(name) { \
 		LOG("%s(bool): %s\n", STR(name), config.name ? "true" : "false"); \
 	}
+	#define DUMP_STRING_LIST(name) { \
+		LOG("%s(string array):\n", STR(name)); \
+		for (auto const &value : config.name){ \
+			LOG("  %s\n", value); \
+		} \
+	}
 
 	DUMP_INTEGER(target_tick_interval_ms);
 	DUMP_INTEGER(target_tick_interval_idle_ms);
@@ -222,10 +258,20 @@ void dump_config_to_log(const struct config &config){
 	DUMP_BOOL(adhocctl_enable_chat);
 	DUMP_STRING(adhocctl_chat_disabled_message);
 	DUMP_INTEGER(http_status_server_port);
+	DUMP_STRING(metadata_name);
+	DUMP_STRING(metadata_location);
+	DUMP_STRING(metadata_website);
+	DUMP_STRING(metadata_admin_email);
+	DUMP_STRING(metadata_owner_name);
+	DUMP_BOOL(enable_yakumo_discovery);
+	DUMP_INTEGER(yakumo_discovery_port);
+	DUMP_INTEGER(yakumo_discovery_announcement_interval_ms)
+	DUMP_STRING_LIST(yakumo_discovery_force_broadcast_games);
 
 	#undef DUMP_INTEGER
 	#undef DUMP_STRING
 	#undef DUMP_BOOL
+	#undef DUMP_STRING_LIST
 }
 
 bool merge_config(struct config &merge_into, const struct config &merge_from){
@@ -279,6 +325,10 @@ bool merge_config(struct config &merge_into, const struct config &merge_from){
 	COPY(metadata_website);
 	COPY(metadata_admin_email);
 	COPY(metadata_owner_name);
+	NO_RUNTIME_CHANGE(enable_yakumo_discovery);
+	NO_RUNTIME_CHANGE(yakumo_discovery_port);
+	COPY(yakumo_discovery_announcement_interval_ms);
+	COPY(yakumo_discovery_force_broadcast_games);
 
 	return config_changed;
 }
