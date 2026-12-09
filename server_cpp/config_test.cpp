@@ -87,9 +87,13 @@ int main(){
 	SHOULD_BE_DEFAULTED(metadata_website);
 	SHOULD_BE_DEFAULTED(metadata_admin_email);
 	SHOULD_BE_DEFAULTED(metadata_owner_name);
+	SHOULD_BE_DEFAULTED(enable_yakumo_discovery);
+	SHOULD_BE_DEFAULTED(yakumo_discovery_port);
+	SHOULD_BE_DEFAULTED(yakumo_discovery_announcement_interval_ms);
+	SHOULD_BE_DEFAULTED(yakumo_discovery_force_broadcast_games);
 
 	#define ASSIGN_DEFAULT(name) { \
-	test_config[STR(name)] = default_config.name; \
+		test_config[STR(name)] = default_config.name; \
 	}
 	ASSIGN_DEFAULT(target_tick_interval_ms);
 	ASSIGN_DEFAULT(target_tick_interval_idle_ms);
@@ -123,6 +127,10 @@ int main(){
 	ASSIGN_DEFAULT(metadata_website);
 	ASSIGN_DEFAULT(metadata_admin_email);
 	ASSIGN_DEFAULT(metadata_owner_name);
+	ASSIGN_DEFAULT(enable_yakumo_discovery);
+	ASSIGN_DEFAULT(yakumo_discovery_port);
+	ASSIGN_DEFAULT(yakumo_discovery_announcement_interval_ms);
+	ASSIGN_DEFAULT(yakumo_discovery_force_broadcast_games);
 
 	write_to_file(test_config.dump(), test_config_path);
 
@@ -181,6 +189,10 @@ int main(){
 	CHECK_DEFAULT(metadata_website);
 	CHECK_DEFAULT(metadata_admin_email);
 	CHECK_DEFAULT(metadata_owner_name);
+	CHECK_DEFAULT(enable_yakumo_discovery);
+	CHECK_DEFAULT(yakumo_discovery_port);
+	CHECK_DEFAULT(yakumo_discovery_announcement_interval_ms);
+	CHECK_DEFAULT(yakumo_discovery_force_broadcast_games);
 
 	test_config["enable_adhocctl"] = false;
 	write_to_file(test_config.dump(), test_config_path);

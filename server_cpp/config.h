@@ -100,6 +100,22 @@ struct config {
 	std::string metadata_website = "http://website.psp/";
 	std::string metadata_admin_email = "admin@website.psp";
 	std::string metadata_owner_name = "Admin";
+
+	// -- yakumo lan discovery settings --
+	// whether yakumo lan discovery should be on
+	bool enable_yakumo_discovery = true;
+
+	// udp port used for yakumo lan discovery
+	uint16_t yakumo_discovery_port = 27314;
+
+	// how often should announcements be broadcasted
+	uint64_t yakumo_discovery_announcement_interval_ms = 1000;
+
+	// which gamecode should be always broadcasted even when there is no player playing the game
+	// normally an announcement of gamecode DEDICATED is made for the whole server, then announcements of individual games were made when there are active players
+	std::unordered_set<std::string> yakumo_discovery_force_broadcast_games = {
+		"ULJM05800", // this lets yakumo see the server on lan discovery
+	};
 };
 
 bool parse_config_from_json(std::string path, struct config &out, std::unordered_set<std::string> &defaulted_keys, std::unordered_set<std::string> &forced_keys);
