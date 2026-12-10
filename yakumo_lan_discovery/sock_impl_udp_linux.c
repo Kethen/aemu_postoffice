@@ -81,7 +81,7 @@ int native_open_udp_sock(bool ipv6, bool broadcast, const struct aemu_postoffice
 	for (int i = 0;i < num_multicast_requests;i++){
 		struct ip_mreq multicast_group_request = {0};
 		multicast_group_request.imr_multiaddr.s_addr = multicast_requests[i].group;
-		multicast_group_request.imr_interface.s_addr = multicast_requests[i].interface;
+		multicast_group_request.imr_interface.s_addr = multicast_requests[i].ifaddr;
 
 		int set_status = setsockopt(fd, IPPROTO_IP, IP_ADD_MEMBERSHIP, &multicast_group_request, sizeof(multicast_group_request));
 

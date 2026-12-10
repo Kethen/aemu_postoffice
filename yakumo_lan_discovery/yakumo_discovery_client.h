@@ -20,7 +20,7 @@ struct yakumo_discovery_client_event_game{
 	int num_players;
 	uint32_t session_id;
 	uint32_t addr; // network order ipv4
-	bool is_unicast; // XXX this is only good enough for testing, any packets arriving at the main socket will be assumed broadcast/unicast
+	bool is_unicast; // XXX this is only good enough for testing, any packets arriving at the main socket will be assumed broadcast/unicast, and even more irregular on windows
 };
 
 struct yakumo_discovery_client_event_query{

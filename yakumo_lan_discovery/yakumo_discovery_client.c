@@ -70,7 +70,7 @@ void *create_yakumo_discovery_client(uint32_t *addresses, int num_addresses, int
 		}
 
 		multicast_requests[i].group = YAKUMO_MULTICAST_ADDR;
-		multicast_requests[i].interface = addresses[i];
+		multicast_requests[i].ifaddr = addresses[i];
 	}
 
 	struct aemu_postoffice_sock_addr addr = {
