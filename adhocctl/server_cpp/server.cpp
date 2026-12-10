@@ -3,6 +3,8 @@
 #include <pthread.h>
 #endif
 
+#include <stdlib.h>
+
 #include "server.h"
 #include "client.h"
 #include "../../server_cpp/common.h"
