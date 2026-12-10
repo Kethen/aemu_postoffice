@@ -35,7 +35,7 @@ static void init_winsock2(){
 		WSADATA data;
 		int init_result = WSAStartup(MAKEWORD(2,2), &data);
 		if (init_result != 0){
-			printf("%s: warning: WSAStartup seems to have failed, %d\n", __func__, init_result);
+			LOG("%s: warning: WSAStartup seems to have failed, %d\n", __func__, init_result);
 		}
 	}
 }
