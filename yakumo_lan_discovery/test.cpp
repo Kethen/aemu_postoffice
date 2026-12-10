@@ -221,36 +221,59 @@ void test_c_api(){
 			exit(1);
 		}
 
+		// on windows, bound sockets see it's own broadcasts
+		// on wine, bound sockets also see it's own multicasts
+		// hence this check only really applies to unix
+		#ifndef _WIN32
 		if (event.game.is_unicast){
 			printf("%s, %d: event marked as unicast somehow\n", __func__, __LINE__);
 			exit(1);
 		}
+		#endif
 
 		char key_buf[128] = {0};
 		sprintf(key_buf, "%s_%d", get_address_string(event.game.addr).c_str(), (int)event.game.session_id);
 		std::string key(key_buf);
+		printf("%s, %d: broadcast from %s\n", __func__, __LINE__, key_buf);
 
 		if (broadcast_expectation.find(key) == broadcast_expectation.end()){
 			printf("%s, %d: unknown broadcast %s\n", __func__, __LINE__, key.c_str());
 			exit(1);
 		}
 
-		if (broadcast_expectation[key] == 2){
-			printf("%s, %d: duplicated broadcast %s\n", __func__, __LINE__, key.c_str());
-			exit(1);
-		}
-
 		broadcast_expectation[key] = broadcast_expectation[key] + 1;
 	}
 
-	int expected_num_broadcasts = private_addresses.size() * 3 * 2;
+	int expected_broadcast_per_address = 0;
+	#ifndef _WIN32
+	// once broadcast once multicast
+	expected_broadcast_per_address = 2;
+	#else
+	// on windows, bound sockets see it's own broadcasts
+	// on wine, bound sockets also see it's own multicasts
+	FILE *wineboot_file = fopen("C:\\windows\\syswow64\\wineboot.exe", "r");
+	if (wineboot_file == NULL){
+		wineboot_file = fopen("C:\\windows\\system32\\wineboot.exe", "r");
+	}
+	if (wineboot_file != NULL){
+		fclose(wineboot_file);
+		// 0.0.0.0 and bound socket receiving both multicast and broadcast
+		expected_broadcast_per_address = 4;
+	} else {
+		// 0.0.0.0 receiving multicast and broadcast, bound socket receiving multicast
+		expected_broadcast_per_address = 3;
+	}
+
+	#endif
+
+	int expected_num_broadcasts = private_addresses.size() * 3 * expected_broadcast_per_address;
 
 	int broadcast_received = 0;
 	for (auto const &expectation : broadcast_expectation){
-		if (expectation.second != 2){
-			printf("%s, %d: missing broadcast %s\n", __func__, __LINE__, expectation.first.c_str());
+		if (expectation.second != expected_broadcast_per_address){
+			printf("%s, %d: unexpected %d of %s received, expected %d, perhaps check firewall settings\n", __func__, __LINE__, expectation.second, expectation.first.c_str(), expected_broadcast_per_address);
 		} else {
-			broadcast_received += 2;
+			broadcast_received += expected_broadcast_per_address;
 		}
 	}
 

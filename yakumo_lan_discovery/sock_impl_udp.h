@@ -7,7 +7,7 @@
 
 struct native_multicast_request{
 	uint32_t group; // network order
-	uint32_t interface; // network order
+	uint32_t ifaddr; // network order
 };
 
 int native_open_udp_sock(bool ipv6, bool broadcast, const struct aemu_postoffice_sock_addr *addr4, const struct aemu_postoffice_sock6_addr *addr6, struct native_multicast_request *multicast_requests, int num_multicast_requests);
