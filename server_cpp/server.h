@@ -64,7 +64,6 @@ class Server{
 		bool dead;
 		aemu_postoffice_adhocctl_server::snapshot adhocctl_snapshot;
 
-		// Initialized here: the constructor returns early when listening fails, and the destructor deletes it.
 		aemu_postoffice_enet::BasicEnetClient *enet_server = NULL;
 
 		AddrFamily addr_family;

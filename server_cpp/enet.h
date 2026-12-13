@@ -12,6 +12,7 @@
 // server: you setup a single server and accept connections
 // client: you setup a single client and connect to a single server
 
+#include <atomic>
 #include <mutex>
 #include <shared_mutex>
 #include <thread>
@@ -90,14 +91,14 @@ class BasicEnetClient{
 		void reset();
 
 	private:
-		bool stopping;
+		std::atomic<bool> stopping;
 		std::thread *in_worker;
 		std::thread *out_worker;
 		BasicEnetClientState state;
 
 		std::mutex server_mutex;
 		void *server; // let's not cause enet.h to be loaded everywhere, a ENetHost pointer, only enet_host_service loop should be touching this
-		bool server_dead;
+		std::atomic<bool> server_dead;
 
 		std::unordered_map<void *, struct peer> new_peers; // peers to be used by accept(), a set of struct peer
 		std::list<void *> new_peers_ordered;
