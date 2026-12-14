@@ -64,7 +64,7 @@ class Server{
 		bool dead;
 		aemu_postoffice_adhocctl_server::snapshot adhocctl_snapshot;
 
-		aemu_postoffice_enet::BasicEnetClient *enet_server;
+		aemu_postoffice_enet::BasicEnetClient *enet_server = NULL;
 
 		AddrFamily addr_family;
 

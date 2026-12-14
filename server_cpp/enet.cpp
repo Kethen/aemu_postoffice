@@ -297,7 +297,8 @@ bool BasicEnetClient::create_workers(){
 }
 
 int BasicEnetClient::listen(const std::string &host, int port, int max_peers, int channels){
-	const std::lock_guard<std::mutex> guard(server_mutex);
+	// unlocked before reset(), which takes it too
+	std::unique_lock<std::mutex> guard(server_mutex);
 	if (_enet_initialize() != 0){
 		return -1;
 	}
@@ -313,11 +314,13 @@ int BasicEnetClient::listen(const std::string &host, int port, int max_peers, in
 	server = enet_host_create(&enet_addr, max_peers, channels, 0, 0);
 
 	if (server == NULL){
+		guard.unlock();
 		reset();
 		return -1;
 	}
 
 	if (!create_workers()){
+		guard.unlock();
 		reset();
 		return -1;
 	}
@@ -399,7 +402,7 @@ int BasicEnetClient::upgrade_peer(void *peer){
 
 // TODO this is unused and doesn't work at the moment, as connect requires a connect event before the peer is usable
 int BasicEnetClient::connect(const std::string &host, int port, int channels){
-	const std::lock_guard<std::mutex> guard(server_mutex);
+	std::unique_lock<std::mutex> guard(server_mutex);
 	if (_enet_initialize() != 0){
 		return -1;
 	}
@@ -415,17 +418,20 @@ int BasicEnetClient::connect(const std::string &host, int port, int channels){
 	server = enet_host_create(NULL, 1, channels, 0, 0);
 
 	if (server == NULL){
+		guard.unlock();
 		reset();
 		return -1;
 	}
 
 	ENetPeer *peer = enet_host_connect((ENetHost *)server, &enet_addr, channels, 0);
 	if (peer == NULL){
+		guard.unlock();
 		reset();
 		return -1;
 	}
 
 	if (!create_workers()){
+		guard.unlock();
 		reset();
 		return -1;
 	}
