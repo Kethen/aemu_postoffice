@@ -16,6 +16,11 @@
 #include <stdint.h>
 #include <string.h>
 
+// Where it is missing, SO_NOSIGPIPE (set on each socket) has to do the job.
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0
+#endif
+
 namespace aemu_postoffice_server {
 
 int native_recv(int fd, void *buf, int buflen){
@@ -180,7 +185,7 @@ int native_accept(int sock_fd, std::string *peer_addr, uint16_t *peer_port){
 	setsockopt(accept_result, SOL_SOCKET, SO_SNDBUF, &sockopt, sizeof(sockopt));
 	setsockopt(accept_result, SOL_SOCKET, SO_RCVBUF, &sockopt, sizeof(sockopt));
 
-	#ifndef __linux__
+	#ifdef SO_NOSIGPIPE
 	sockopt = 1;
 	setsockopt(accept_result, SOL_SOCKET, SO_NOSIGPIPE, &sockopt, sizeof(sockopt));
 	#endif
