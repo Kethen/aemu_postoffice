@@ -28,11 +28,7 @@ int native_recv(int fd, void *buf, int buflen){
 }
 
 int native_send(int fd, void *buf, int buflen){
-	#ifdef __linux__
 	return send(fd, buf, buflen, MSG_NOSIGNAL);
-	#else
-	return send(fd, buf, buflen, 0);
-	#endif
 }
 
 int native_get_last_socket_error(){

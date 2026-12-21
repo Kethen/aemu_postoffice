@@ -194,11 +194,7 @@ int native_connect_tcp_sock(const struct aemu_postoffice_sock_addr *addr4, const
 }
 
 int native_send(int fd, const char *buf, int len){
-	#ifdef __linux__
 	int write_status = send(fd, buf, len, MSG_NOSIGNAL);
-	#else
-	int write_status = send(fd, buf, len, 0);
-	#endif
 	if (write_status == -1){
 		int err = errno;
 		if (err == EAGAIN || err == EWOULDBLOCK){
