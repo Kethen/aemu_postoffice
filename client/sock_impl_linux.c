@@ -116,6 +116,12 @@ int native_connect_tcp_sock(const struct aemu_postoffice_sock_addr *addr4, const
 		return AEMU_POSTOFFICE_CLIENT_SESSION_NETWORK;
 	}
 
+	// the default happens to be v6 only on FreeBSD
+	if (addr->sin_family == AF_INET6){
+		socklen_t sockopt = 0;
+		setsockopt(sock, IPPROTO_IPV6, IPV6_V6ONLY, &sockopt, sizeof(sockopt));
+	}
+
 	if (bind_addr4 != NULL){
 		native_sock_addr bind_addr;
 		to_native_sock_addr(&bind_addr, bind_addr4);
