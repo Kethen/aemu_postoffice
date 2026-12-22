@@ -8,7 +8,13 @@ DEBUG="${DEBUG:-false}"
 
 if $DEBUG
 then
-	BUILD_FLAGS="-fPIC -g -O0 -fsanitize=address -Wall"
+	if [ "$(uname)" == "Linux" ]
+	then
+		BUILD_FLAGS="-fPIC -g -O0 -fsanitize=address -Wall"
+	else
+		echo "cannot build with address sanitizer on non linux platforms"
+		exit 1
+	fi
 fi
 
 C_SRC="log_impl_stdc postoffice sock_impl_linux postoffice_mem_stdc ../adhocctl/client/adhocctl ../adhocctl/client/adhocctl_mem list enet"
@@ -17,12 +23,11 @@ C_SRC_TEST="test"
 
 lib_objs=""
 
-$CC $BUILD_FLAGS list.c list_test.c log_impl_stdc.c -o list_test.out
-if $DEBUG
+if [ "$(uname)" == "Linux" ]
 then
+	# this does not really work on freebsd, and only kinda works on macos
+	$CC -fPIC -g -O0 -fsanitize=address -Wall list.c list_test.c log_impl_stdc.c -o list_test.out
 	./list_test.out
-else
-	valgrind ./list_test.out
 fi
 
 for f in $C_SRC

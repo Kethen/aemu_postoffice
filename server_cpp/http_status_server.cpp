@@ -176,7 +176,7 @@ HttpStatusServer::HttpStatusServer(const struct config &config, const struct aem
 
 			std::string output_metadata_string = output_metadata.dump();
 			crunched_metadata_mutex.lock();
-			crunched_metadata = output_metadata_string = output_metadata_string;
+			crunched_metadata = output_metadata_string;
 			crunched_metadata_mutex.unlock();
 
 			std::this_thread::sleep_for(std::chrono::milliseconds(250));

@@ -18,7 +18,7 @@ Client::Client(int sock_fd, aemu_postoffice_enet::BasicEnetClient *enet_server, 
 	this->ip = ip;
 	bool parse_status = this->banlist_ip.from_string(ip);
 	if (!parse_status){
-		LOG("%s: incoming ip address %s cannot be parsed into banlist format, please fix this\n", __func__, ip);
+		LOG("%s: incoming ip address %s cannot be parsed into banlist format, please fix this\n", __func__, ip.c_str());
 		exit(1);
 	}
 	this->enet_server = enet_server;

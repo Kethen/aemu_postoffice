@@ -15,6 +15,11 @@
 #include "sock_impl.h"
 #include "log_impl.h"
 
+// Where it is missing, SO_NOSIGPIPE (set on each socket) has to do the job.
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0
+#endif
+
 typedef struct sockaddr_in native_sock_addr;
 typedef struct sockaddr_in6 native_sock6_addr;
 
@@ -111,6 +116,12 @@ int native_connect_tcp_sock(const struct aemu_postoffice_sock_addr *addr4, const
 		return AEMU_POSTOFFICE_CLIENT_SESSION_NETWORK;
 	}
 
+	// the default happens to be v6 only on FreeBSD
+	if (addr->sin_family == AF_INET6){
+		socklen_t sockopt = 0;
+		setsockopt(sock, IPPROTO_IPV6, IPV6_V6ONLY, &sockopt, sizeof(sockopt));
+	}
+
 	if (bind_addr4 != NULL){
 		native_sock_addr bind_addr;
 		to_native_sock_addr(&bind_addr, bind_addr4);
@@ -155,7 +166,7 @@ int native_connect_tcp_sock(const struct aemu_postoffice_sock_addr *addr4, const
 	setsockopt(sock, SOL_SOCKET, SO_SNDBUF, &sockopt, sizeof(sockopt));
 	setsockopt(sock, SOL_SOCKET, SO_RCVBUF, &sockopt, sizeof(sockopt));
 
-	#ifndef __linux__
+	#ifdef SO_NOSIGPIPE
 	sockopt = 1;
 	setsockopt(sock, SOL_SOCKET, SO_NOSIGPIPE, &sockopt, sizeof(sockopt));
 	#endif
@@ -177,7 +188,7 @@ int native_connect_tcp_sock(const struct aemu_postoffice_sock_addr *addr4, const
 	get_ret = getsockopt(sock, SOL_SOCKET, SO_RCVBUF, &sockopt, &opt_len);
 	LOG("%s: SO_RCVBUF is %d (0x%x)\n", __func__, sockopt, get_ret == -1 ? errno : 0);
 
-	#ifndef __linux__
+	#ifdef SO_NOSIGPIPE
 	opt_len = sizeof(sockopt);
 	sockopt = 0;
 	get_ret = getsockopt(sock, SOL_SOCKET, SO_NOSIGPIPE, &sockopt, &opt_len);
@@ -189,11 +200,7 @@ int native_connect_tcp_sock(const struct aemu_postoffice_sock_addr *addr4, const
 }
 
 int native_send(int fd, const char *buf, int len){
-	#ifdef __linux__
 	int write_status = send(fd, buf, len, MSG_NOSIGNAL);
-	#else
-	int write_status = send(fd, buf, len, 0);
-	#endif
 	if (write_status == -1){
 		int err = errno;
 		if (err == EAGAIN || err == EWOULDBLOCK){
