@@ -62,12 +62,12 @@ void test_c_api(){
 	char announcement_buf[sizeof(struct yakumo_discovery_client_announcement) + sizeof(struct yakumo_discovery_client_announcement_game) * 3] = {0};
 	struct yakumo_discovery_client_announcement *announcement = (struct yakumo_discovery_client_announcement *)announcement_buf;
 
-	snprintf(announcement->name, sizeof(announcement->name), "discovery protocol test");
 	announcement->adhocctl_port = 27312;
 	announcement->relay_port = 27313;
 	announcement->num_games = 3;
 
 	for (int i = 0;i < 3;i++){
+		snprintf(announcement->games[i].name, sizeof(announcement->games[i].name), "aemu %d", i);
 		announcement->games[i].num_players = i + 5;
 		snprintf(announcement->games[i].product, sizeof(announcement->games[i].product), "AEMU%05d", i);
 		announcement->games[i].session_id = i;
@@ -96,7 +96,7 @@ void test_c_api(){
 				exit(1);
 			}
 
-			if (strcmp(event.game.name, announcement->name) != 0){
+			if (strcmp(event.game.name, announcement->games[i].name) != 0){
 				printf("%s, %d: bad server name on received event\n", __func__, __LINE__);
 				exit(1);
 			}
@@ -196,7 +196,7 @@ void test_c_api(){
 			exit(1);
 		}
 
-		if (strcmp(event.game.name, announcement->name) != 0){
+		if (strcmp(event.game.name, announcement->games[event.game.session_id].name) != 0){
 			printf("%s, %d: bad server name on received event\n", __func__, __LINE__);
 			exit(1);
 		}

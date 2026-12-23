@@ -35,13 +35,13 @@ struct yakumo_discovery_client_event{
 };
 
 struct yakumo_discovery_client_announcement_game{
+	char name[32]; // null terminated
 	int num_players;
 	char product[10]; // null terminated
 	uint32_t session_id;
 };
 
 struct yakumo_discovery_client_announcement{
-	char name[32]; // null terminated
 	int adhocctl_port;
 	int relay_port;
 	int num_games;
