@@ -421,3 +421,7 @@ bool yakumo_discovery_client_addr_is_local(uint32_t addr){
 
 	return false;
 }
+
+uint32_t yakumo_discovery_client_get_return_addr(uint32_t to_addr){
+	return native_get_return_ipv4(to_addr);
+}

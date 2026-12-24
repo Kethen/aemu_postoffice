@@ -6,7 +6,7 @@ CPP_SRC="test"
 CC=gcc
 CPPC=g++
 
-CFLAGS="-Wall -g -O0"
+CFLAGS="-Wall -g -O0 -fsanitize=address"
 CPPFLAGS="-std=c++20"
 
 OBJ=""
@@ -24,4 +24,4 @@ do
 done
 
 $CPPC $CPPFLAGS $CFLAGS $OBJ -o yakumo_discovery_client_test.out
-valgrind ./yakumo_discovery_client_test.out
+./yakumo_discovery_client_test.out

@@ -210,3 +210,38 @@ int native_get_system_ipv4(uint32_t *out_buf, int num_addresses){
 
 	return offset;
 }
+
+uint32_t native_get_return_ipv4(uint32_t to_addr){
+	init_winsock2();
+
+	SOCKET sock = socket(AF_INET, SOCK_DGRAM, 0);
+
+	if (sock == INVALID_SOCKET){
+		LOG("%s: failed making udp socket, 0x%x\n", __func__, WSAGetLastError());
+		return 0;
+	}
+
+	struct sockaddr_in native_to_addr = {0};
+	native_to_addr.sin_family = AF_INET;
+	native_to_addr.sin_port = 53;
+	native_to_addr.sin_addr.s_addr = to_addr;
+
+	int connect_status = connect(sock, (struct sockaddr *)&native_to_addr, sizeof(native_to_addr));
+	if (connect_status < 0){
+		LOG("%s: failed associating udp socket, 0x%x\n", __func__, WSAGetLastError());
+		closesocket(sock);
+		return 0;
+	}
+
+	struct sockaddr_in native_from_addr = {0};
+	socklen_t native_from_addr_len = sizeof(native_from_addr);
+	int getaddr_status = getsockname(sock, (struct sockaddr *)&native_from_addr, &native_from_addr_len);
+	closesocket(sock);
+
+	if (getaddr_status < 0){
+		LOG("%s: failed fetching socket name, 0x%x\n", __func__, WSAGetLastError());
+		return 0;
+	}
+
+	return native_from_addr.sin_addr.s_addr;
+}

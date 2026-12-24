@@ -66,6 +66,7 @@ void destroy_yakumo_discovery_client(void *handle);
 // helper functions to grab a list of local ip addresses on the system
 int yakumo_discovery_client_get_ip_addresses(uint32_t *out_buf, int num_addresses); // -1 on error, otherwise number of addresses filled into the buffer, addresses are net ordered
 bool yakumo_discovery_client_addr_is_local(uint32_t addr); // expected net ordered address
+uint32_t yakumo_discovery_client_get_return_addr(uint32_t to_addr);
 
 #ifdef __cplusplus
 }

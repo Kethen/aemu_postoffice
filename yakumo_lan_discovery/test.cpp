@@ -57,6 +57,14 @@ void test_c_api(){
 		exit(1);
 	}
 
+	for (auto const &private_address : private_addresses){
+		uint32_t return_addr = yakumo_discovery_client_get_return_addr(private_address);
+		if (return_addr != private_address){
+			printf("%s, %d: bad return address for %s, got %s\n", __func__, __LINE__, get_address_string(private_address).c_str(), get_address_string(return_addr).c_str());
+			exit(1);
+		}
+	}
+
 	void *client = create_yakumo_discovery_client(private_addresses.data(), private_addresses.size(), 1, _htons(YAKUMO_DISCOVERY_PORT));
 
 	char announcement_buf[sizeof(struct yakumo_discovery_client_announcement) + sizeof(struct yakumo_discovery_client_announcement_game) * 3] = {0};
