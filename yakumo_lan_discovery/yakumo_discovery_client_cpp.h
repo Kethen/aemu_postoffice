@@ -53,8 +53,6 @@ struct incoming_announcement_internal{
 	std::chrono::time_point last_seen;
 };
 
-std::vector<std::string> get_system_addresses();
-std::vector<std::string> get_system_local_addresses();
 struct outgoing_announcement announcements_from_snapshot(const struct aemu_postoffice_adhocctl_server::snapshot &snapshot, const struct aemu_postoffice_adhocctl_server::game_db &game_db, const struct aemu_postoffice_server::config &config);
 
 enum class ClientPumpStatus{
@@ -65,12 +63,12 @@ enum class ClientPumpStatus{
 
 class Client{
 	public:
-		Client(struct aemu_postoffice_server::config &config);
+		Client(const struct aemu_postoffice_server::config &config);
 		~Client();
 		void update_outgoing_announcement(const struct outgoing_announcement &outgoing_announcement);
 		std::unordered_map<uint32_t, struct incoming_annoucement> get_announcements();
 		ClientPumpStatus pump();
-		// TODO config update, for changing announcement interval
+		void set_config(struct aemu_postoffice_server::config &config);
 
 	private:
 		struct aemu_postoffice_server::config config;
