@@ -6,14 +6,14 @@
 #include <stdexcept>
 #include <random>
 
-#include "../server_cpp/common.h"
 #include "../server_cpp/native_socket.h"
 #include "log.h"
 #include "yakumo_discovery_client.h"
 #include "yakumo_discovery_client_cpp.h"
 
-const static int DEFAULT_ADHOCCTL_CHANNEL = 11;
+#define DEFAULT_ADHOCCTL_CHANNEL 11
 #define SHOW_CHANNEL 0
+#define GLOBAL_MAX_NUM_ANNOUNCEMENTS 8192
 
 using namespace aemu_postoffice_server;
 
@@ -28,7 +28,7 @@ static std::string get_address_string(uint32_t addr){
 
 static std::string make_game_key(const std::string &product, int channel){
 	char key_buf[128] = {0};
-	snprintf(key_buf, "%s_%d", product.c_str(), channel);
+	snprintf(key_buf, sizeof(key_buf), "%s_%d", product.c_str(), channel);
 	return std::string(key_buf);
 }
 
@@ -40,42 +40,36 @@ struct outgoing_announcement announcements_from_snapshot(const struct aemu_posto
 	std::unordered_set<std::string> forced_products = config.yakumo_discovery_force_broadcast_games;
 
 	for (auto &game : snapshot.games){
-		auto name = game_db.names.find(game.game_code);
-		std::string name_from_db;
+		std::string name_from_db = game.first;
+		auto name = game_db.names.find(game.first);
 		if (name != game_db.names.end()){
 			name_from_db = name->second;
-		} else {
-			name_from_db = game.game_code;
 		}
 
-		forced_products.erase(game.game_code);
+		forced_products.erase(game.first);
 
-		for (auto &group : game.groups){
-			std::string key = make_game_key(game.game_code, group.channel);
-
+		for (auto &group : game.second.groups){
 			struct outgoing_announcement_game new_game;
 			char name_buf[128] = {0};
 			#if SHOW_CHANNEL
-			snprintf(name_buf, sizeof(name_buf), "%s (%s - %d)", config.metadata_name.c_str(), name_from_db.c_str(), group.channel);
+			snprintf(name_buf, sizeof(name_buf), "%s (%s - %d)", config.metadata_name.c_str(), name_from_db.c_str(), group.second.channel);
 			#else
 			snprintf(name_buf, sizeof(name_buf), "%s (%s)", config.metadata_name.c_str(), name_from_db.c_str());
 			#endif
 			new_game.name = std::string(name_buf);
-			new_game.product = game.game_code;
-			new_game.num_players = group.members.size();
-			new_game.channel = group.channel;
+			new_game.product = game.first;
+			new_game.num_players = group.second.members.size();
+			new_game.channel = group.second.channel;
 
-			ret.games.insert_or_assign(key, new_game);
+			ret.games.push_back(new_game);
 		}
 	}
 
 	for (auto &product : forced_products){
+		std::string name_from_db = product;
 		auto name = game_db.names.find(product);
-		std::string name_from_db;
 		if (name != game_db.names.end()){
 			name_from_db = name->second;
-		} else {
-			name_from_db = product;
 		}
 
 		std::string key = make_game_key(product, DEFAULT_ADHOCCTL_CHANNEL);
@@ -83,16 +77,16 @@ struct outgoing_announcement announcements_from_snapshot(const struct aemu_posto
 		struct outgoing_announcement_game new_game;
 		char name_buf[128] = {0};
 		#if SHOW_CHANNEL
-		snprintf(name_buf, sizeof(name_buf), "%s (%s - %d)", config.metadata_name.c_str(), name_from_db DEFAULT_ADHOCCTL_CHANNEL);
+		snprintf(name_buf, sizeof(name_buf), "%s (%s - %d)", config.metadata_name.c_str(), name_from_db.c_str(), DEFAULT_ADHOCCTL_CHANNEL);
 		#else
-		snprintf(name_buf, sizeof(name_buf), "%s (%s)", config.metadata_name.c_str(), name_from_db);
+		snprintf(name_buf, sizeof(name_buf), "%s (%s)", config.metadata_name.c_str(), name_from_db.c_str());
 		#endif
 		new_game.name = std::string(name_buf);
 		new_game.product = product;
 		new_game.num_players = 0;
 		new_game.channel = DEFAULT_ADHOCCTL_CHANNEL;
 
-		ret.games.insert_or_assign(key, new_game);
+		ret.games.push_back(new_game);
 	}
 
 	return ret;
@@ -103,8 +97,6 @@ static std::unordered_set<uint32_t> get_broadcast_addresses(const std::string &b
 
 	uint8_t ipv6_bytes[16] = {0};
 	AddrFamily addr_family = get_ip6_bytes(bind_address, ipv6_bytes);
-
-	this->config = config;
 
 	if (addr_family == AddrFamily::UNKNOWN){
 		return broadcast_addresses;
@@ -144,8 +136,14 @@ static std::unordered_set<uint32_t> get_broadcast_addresses(const std::string &b
 	return broadcast_addresses;
 }
 
-Client::Client(struct aemu_postoffice_server::config &config){
+Client::Client(const struct aemu_postoffice_server::config &config){
 	broadcast_addresses = get_broadcast_addresses(config.ip_addr);
+	std::vector<uint32_t> broadcast_address_vector(broadcast_addresses.size());
+	int offset = 0;
+	for (const auto &broadcast_address : broadcast_addresses){
+		broadcast_address_vector[offset] = broadcast_address;
+		offset++;
+	}
 	std::string address_log("YAKUMO LAN DISCOVERY: broadcasting on ");
 	for (const auto &broadcast_address : broadcast_addresses){
 		address_log = address_log + get_address_string(broadcast_address) + " ";
@@ -154,7 +152,7 @@ Client::Client(struct aemu_postoffice_server::config &config){
 
 	this->config = config;
 
-	c_client = create_yakumo_discovery_client(broadcast_addresses.data(), broadcast_addresses.size(), 1, config.yakumo_discovery_port);
+	c_client = create_yakumo_discovery_client(broadcast_address_vector.data(), broadcast_address_vector.size(), 1, config.yakumo_discovery_port);
 	if (c_client == NULL){
 		LOG("YAKUMO LAN DISCOVERY: c client creation failed\n");
 		dead = true;
@@ -173,17 +171,23 @@ void Client::update_outgoing_announcement(const struct outgoing_announcement &ou
 	this->outgoing_announcement.adhocctl_port = outgoing_announcement.adhocctl_port;
 	this->outgoing_announcement.relay_port = outgoing_announcement.relay_port;
 
-	std::list<std::string> remove_game_codes;
+	std::map<std::string, const struct outgoing_announcement_game *> games_indexed;
+
+	for (auto &game : outgoing_announcement.games){
+		games_indexed.insert_or_assign(make_game_key(game.product, game.channel), &game);
+	}
+
+	std::list<std::string> remove_ids;
 	std::list<uint32_t> remove_session_ids;
 	for (const auto &existing_game : this->outgoing_announcement.games){
-		if (outgoing_announcement.games.find(existing_game.first) == outgoing_announcement.games.end()){
-			remove_game_codes.push_back(existing_game.first);
+		if (games_indexed.find(existing_game.first) == games_indexed.end()){
+			remove_ids.push_back(existing_game.first);
 			remove_session_ids.push_back(existing_game.second.session_id);
 		}
 	}
 
-	for (const auto &remove_game_code : remove_game_codes){
-		this->outgoing_announcement.erase(remove_game_code);
+	for (const auto &remove_id : remove_ids){
+		this->outgoing_announcement.games.erase(remove_id);
 	}
 
 	for (const auto &remove_session_id : remove_session_ids){
@@ -193,14 +197,14 @@ void Client::update_outgoing_announcement(const struct outgoing_announcement &ou
 	this->outgoing_announcement.adhocctl_port = outgoing_announcement.adhocctl_port;
 	this->outgoing_announcement.relay_port = outgoing_announcement.relay_port;
 
-	for (auto &to_update_game : outgoing_announcement.games){
+	for (auto &to_update_game : games_indexed){
 		auto existing_game = this->outgoing_announcement.games.find(to_update_game.first);
 		if (existing_game == this->outgoing_announcement.games.end()){
 			struct outgoing_announcement_game_internal new_game;
-			new_game.game = to_update_game.second;
+			new_game.game = *to_update_game.second;
 
 			// escape hatch for a targetted DOS attack
-			if (incoming_announcements.size() + outgoing_announcement.games.size() >= (uint64_t)0xFFFFFFFF){
+			if (incoming_announcements.size() + outgoing_announcement.games.size() >= (uint64_t)GLOBAL_MAX_NUM_ANNOUNCEMENTS){
 				incoming_announcements.clear();
 			}
 
@@ -210,16 +214,16 @@ void Client::update_outgoing_announcement(const struct outgoing_announcement &ou
 			){
 				new_game.session_id = next_session_id();
 			}
-			this->outgoing_announcement.insert_or_assign(to_update_game.first, new_game);
+			this->outgoing_announcement.games.insert_or_assign(to_update_game.first, new_game);
 			outgoing_announcement_lookup.insert_or_assign(new_game.session_id, to_update_game.first);
 		} else {
-			existing_game.second.game = to_update_game;
+			existing_game->second.game = *to_update_game.second;
 		}
 	}
 }
 
-std::unordered_map<uint32_t, struct incoming_annoucement> Client::get_announcements(){
-	std::unordered_map<uint32_t, struct incoming_annoucement> ret;
+std::unordered_map<uint32_t, struct incoming_announcement> Client::get_announcements(){
+	std::unordered_map<uint32_t, struct incoming_announcement> ret;
 	for (const auto &announcement : incoming_announcements){
 		ret.insert_or_assign(announcement.first, announcement.second.announcement);
 	}
@@ -252,7 +256,7 @@ ClientPumpStatus Client::pump(){
 		return ClientPumpStatus::ERROR;
 	}
 
-	auto now = std::chrono::std::chrono::high_resolution_clock::now();
+	auto now = std::chrono::high_resolution_clock::now();
 
 	while (true){
 		struct yakumo_discovery_client_event event;
@@ -268,11 +272,11 @@ ClientPumpStatus Client::pump(){
 					break;
 				}
 
-				struct incoming_announcement incoming_annoucement;
+				struct incoming_announcement incoming_announcement;
 				event.game.product[sizeof(event.game.product) - 1] = '\0';
-				incoming_annoucement.product = std::string(event.game.product);
+				incoming_announcement.product = std::string(event.game.product);
 				event.game.name[sizeof(event.game.name) - 1] = '\0';
-				incoming_annoucement.name = std::string(event.game.name);
+				incoming_announcement.name = std::string(event.game.name);
 				incoming_announcement.adhocctl_port = event.game.adhocctl_port;
 				incoming_announcement.relay_port = event.game.relay_port;
 				incoming_announcement.num_players = event.game.num_players;
@@ -282,21 +286,21 @@ ClientPumpStatus Client::pump(){
 				if (existing_announcement == incoming_announcements.end()){
 					struct incoming_announcement_internal new_announcement;
 					new_announcement.last_seen = now;
-					new_announcement.announcement = incoming_annoucement;
+					new_announcement.announcement = incoming_announcement;
 					incoming_announcements.insert_or_assign(event.game.session_id, new_announcement);
 				} else {
-					existing_announcement.second.announcement = incoming_annoucement;
-					existing_announcement.second.last_seen = now;
+					existing_announcement->second.announcement = incoming_announcement;
+					existing_announcement->second.last_seen = now;
 				}
 
 				auto existing_outgoing_announcement_product_id = outgoing_announcement_lookup.find(event.game.session_id);
 				if (existing_outgoing_announcement_product_id != outgoing_announcement_lookup.end()){
-					std::string key = existing_outgoing_announcement_product_id.second;
+					std::string key = existing_outgoing_announcement_product_id->second;
 
 					auto existing_outgoing_announcement = outgoing_announcement.games.find(key);
 
 					// escape hatch for a targetted DOS attack
-					if (incoming_announcements.size() + outgoing_announcement.games.size() >= (uint64_t)0xFFFFFFFF){
+					if (incoming_announcements.size() + outgoing_announcement.games.size() >= (uint64_t)GLOBAL_MAX_NUM_ANNOUNCEMENTS){
 						incoming_announcements.clear();
 					}
 
@@ -307,7 +311,7 @@ ClientPumpStatus Client::pump(){
 						new_session_id = next_session_id();
 					}
 
-					existing_outgoing_announcement.second.session_id = new_session_id;
+					existing_outgoing_announcement->second.session_id = new_session_id;
 
 					outgoing_announcement_lookup.erase(event.game.session_id);
 					outgoing_announcement_lookup.insert_or_assign(new_session_id, key);
@@ -322,7 +326,7 @@ ClientPumpStatus Client::pump(){
 				}
 
 				std::vector<uint8_t> c_announcement = to_c_announcement(outgoing_announcement);
-				bool send_status = yakumo_discovery_client_send_announcement(c_client, (struct yakumo_discovery_client_announcement *announcement *)c_announcement.data(), event.query.addr, event.query.port);
+				bool send_status = yakumo_discovery_client_send_announcement(c_client, (struct yakumo_discovery_client_announcement *)c_announcement.data(), event.query.addr, event.query.port);
 
 				if (!send_status){
 					LOG_TS("%s: query respond failed\n", __func__);
@@ -342,7 +346,7 @@ ClientPumpStatus Client::pump(){
 	}
 
 	auto time_since_last_broadcast = now - last_broadcast;
-	int time_since_last_broadcast_ms = time_since_last_broadcast / std::chrono::milliseconds(1);
+	uint64_t time_since_last_broadcast_ms = time_since_last_broadcast / std::chrono::milliseconds(1);
 	if (time_since_last_broadcast_ms < config.yakumo_discovery_announcement_interval_ms){
 		return ClientPumpStatus::SUCCESS;
 	}
@@ -358,20 +362,27 @@ ClientPumpStatus Client::pump(){
 
 	std::vector<uint8_t> c_announcement = to_c_announcement(outgoing_announcement);
 
-	bool broadcast_status = yakumo_discovery_client_broadcast_announcement(c_client, (struct yakumo_discovery_client_announcement *announcement *)c_announcement.data());
+	bool broadcast_status = yakumo_discovery_client_broadcast_announcement(c_client, (struct yakumo_discovery_client_announcement *)c_announcement.data());
 	if (!broadcast_status){
 		LOG_TS("%s: broadcasting failed\n", __func__);
 		dead = true;
 		return ClientPumpStatus::ERROR;
 	}
+
+	return ClientPumpStatus::SUCCESS;
 }
 
 void Client::set_config(const struct aemu_postoffice_server::config &config){
 	auto old_config = this->config;
 	this->config = config;
 
-	config.ip_addr = old_config.ip_addr;
-	config.yakumo_discovery_port = old_config.yakumo_discovery_port;
+	this->config.ip_addr = old_config.ip_addr;
+	this->config.yakumo_discovery_port = old_config.yakumo_discovery_port;
 }
 
+Client::~Client(){
+	if (c_client != NULL){
+		destroy_yakumo_discovery_client(c_client);
+	}
+}
 }

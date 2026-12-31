@@ -1,7 +1,7 @@
 set -xe
 
 C_SRC="yakumo_discovery_client yakumo_discovery_client_mem sock_impl_udp_linux ../client/log_impl_stdc"
-CPP_SRC="test"
+CPP_SRC="test yakumo_discovery_client_cpp ../server_cpp/native_socket_linux ../server_cpp/log log"
 
 CC=gcc
 CPPC=g++

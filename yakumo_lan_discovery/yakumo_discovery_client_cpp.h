@@ -12,6 +12,7 @@
 
 #include "../server_cpp/config.h"
 #include "../adhocctl/server_cpp/snapshot.h"
+#include "../adhocctl/server_cpp/game_db.h"
 
 namespace yakumo_discovery_client{
 
@@ -25,7 +26,7 @@ struct outgoing_announcement_game{
 struct outgoing_announcement{
 	int adhocctl_port;
 	int relay_port;
-	std::unordered_map<std::string, struct outgoing_announcement_game> games; // product code + channel keyed
+	std::list<struct outgoing_announcement_game> games;
 };
 
 struct outgoing_announcement_game_internal{
@@ -39,7 +40,7 @@ struct outgoing_announcement_internal{
 	std::unordered_map<std::string, struct outgoing_announcement_game_internal> games; // product code + channel keyed
 };
 
-struct incoming_annoucement{
+struct incoming_announcement{
 	std::string name;
 	std::string product;
 	int adhocctl_port;
@@ -49,8 +50,8 @@ struct incoming_annoucement{
 };
 
 struct incoming_announcement_internal{
-	struct incoming_annoucement announcement;
-	std::chrono::time_point last_seen;
+	struct incoming_announcement announcement;
+	std::chrono::time_point<std::chrono::high_resolution_clock> last_seen;
 };
 
 struct outgoing_announcement announcements_from_snapshot(const struct aemu_postoffice_adhocctl_server::snapshot &snapshot, const struct aemu_postoffice_adhocctl_server::game_db &game_db, const struct aemu_postoffice_server::config &config);
@@ -66,9 +67,9 @@ class Client{
 		Client(const struct aemu_postoffice_server::config &config);
 		~Client();
 		void update_outgoing_announcement(const struct outgoing_announcement &outgoing_announcement);
-		std::unordered_map<uint32_t, struct incoming_annoucement> get_announcements();
+		std::unordered_map<uint32_t, struct incoming_announcement> get_announcements();
 		ClientPumpStatus pump();
-		void set_config(struct aemu_postoffice_server::config &config);
+		void set_config(const struct aemu_postoffice_server::config &config);
 
 	private:
 		struct aemu_postoffice_server::config config;
@@ -77,7 +78,7 @@ class Client{
 		std::unordered_map<uint32_t, struct incoming_announcement_internal> incoming_announcements; // session id keyed
 		struct outgoing_announcement_internal outgoing_announcement;
 		std::unordered_map<uint32_t, std::string> outgoing_announcement_lookup; // session id -> product id
-		std::chrono::time_point last_broadcast;
+		std::chrono::time_point<std::chrono::high_resolution_clock> last_broadcast;
 
 		bool dead = false;
 };
