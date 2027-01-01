@@ -51,7 +51,16 @@ struct outgoing_announcement announcements_from_snapshot(const struct aemu_posto
 
 		forced_products.erase(game.first);
 
+		std::unordered_map<int, struct outgoing_announcement_game> new_games;
+
 		for (auto &group : game.second.groups){
+			auto existing_game = new_games.find(group.second.channel);
+			if (existing_game != new_games.end()){
+				existing_game->second.num_players += group.second.members.size();
+				total_players += group.second.members.size();
+				continue;
+			}
+
 			struct outgoing_announcement_game new_game;
 			#if SHOW_GAME_NAME
 			char name_buf[128] = {0};
@@ -69,9 +78,12 @@ struct outgoing_announcement announcements_from_snapshot(const struct aemu_posto
 			new_game.num_players = group.second.members.size();
 			new_game.channel = group.second.channel;
 
-			ret.games.push_back(new_game);
-
+			new_games.insert_or_assign(group.second.channel, new_game);
 			total_players += group.second.members.size();
+		}
+
+		for (auto &new_game : new_games){
+			ret.games.push_back(new_game.second);
 		}
 	}
 

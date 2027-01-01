@@ -374,7 +374,7 @@ void test_as_client(const std::string &server_ip){
 		config.metadata_name,
 		config.adhocctl_port,
 		config.port,
-		2,
+		4,
 		ip
 	});
 	expected_announcements.push_back({
@@ -390,7 +390,7 @@ void test_as_client(const std::string &server_ip){
 		config.metadata_name,
 		config.adhocctl_port,
 		config.port,
-		4,
+		6,
 		ip
 	});
 
@@ -517,6 +517,13 @@ void test_as_server(const std::string &server_ip){
 	adhocctl_snapshot_game.game_code = "TEST12345";
 	adhocctl_snapshot_game.groups.clear();
 	adhocctl_snapshot_game.groups.insert_or_assign("11_t", adhocctl_snapshot_group);
+
+	adhocctl_snapshot_group.name = "e";
+	adhocctl_snapshot_group.members.clear();
+	adhocctl_snapshot_group.members.push_back("00:05:06:07:08:09");
+	adhocctl_snapshot_group.members.push_back("00:06:07:08:09:0a");
+
+	adhocctl_snapshot_game.groups.insert_or_assign("11_e", adhocctl_snapshot_group);
 
 	adhocctl_snapshot.games.insert_or_assign("TEST12345", adhocctl_snapshot_game);
 
