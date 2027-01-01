@@ -57,7 +57,6 @@ struct incoming_announcement_internal{
 struct outgoing_announcement announcements_from_snapshot(const struct aemu_postoffice_adhocctl_server::snapshot &snapshot, const struct aemu_postoffice_adhocctl_server::game_db &game_db, const struct aemu_postoffice_server::config &config);
 
 enum class ClientPumpStatus{
-	IDLE,
 	SUCCESS,
 	ERROR
 };

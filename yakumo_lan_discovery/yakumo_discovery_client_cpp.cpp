@@ -151,6 +151,7 @@ Client::Client(const struct aemu_postoffice_server::config &config){
 	LOG("%s\n", address_log.c_str());
 
 	this->config = config;
+	last_broadcast = std::chrono::high_resolution_clock::now();
 
 	c_client = create_yakumo_discovery_client(broadcast_address_vector.data(), broadcast_address_vector.size(), 1, config.yakumo_discovery_port);
 	if (c_client == NULL){

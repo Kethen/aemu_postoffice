@@ -5,13 +5,27 @@
 #include <stdint.h>
 #include <string.h>
 
+#include <unistd.h>
+#include <signal.h>
+
 #include <vector>
 #include <string>
 #include <thread>
 #include <chrono>
 #include <map>
 
+#include "yakumo_discovery_client_cpp.h"
+#include "../server_cpp/config.h"
+#include "../adhocctl/server_cpp/snapshot.h"
+#include "../adhocctl/server_cpp/game_db.h"
+
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof(a[0]))
+
+bool should_stop = false;
+
+void sigterm_handler(int signum){
+	should_stop = true;
+}
 
 uint16_t _htons(uint16_t host){
 	uint8_t *host_bytes = (uint8_t *)&host;
@@ -293,8 +307,315 @@ void test_c_api(){
 	destroy_yakumo_discovery_client(client);
 }
 
-int main(){
-	test_c_api();
+struct announcement_expectation{
+	std::string product;
+	std::string name;
+	int adhocctl_port;
+	int relay_port;
+	int num_players;
+	uint32_t addr;
+};
+
+void test_as_client(const std::string &server_ip){
+	void *client = create_yakumo_discovery_client(NULL, 0, 1, 27314);
+	if (client == NULL){
+		printf("%s, %d: failed creating c client\n", __func__, __LINE__);
+		exit(1);
+	}
+
+	uint32_t ip = 0;
+	uint8_t* ip_bytes = (uint8_t *)&ip;
+	int ip_components[4] = {0};
+	int scan_result = sscanf(server_ip.c_str(), "%d.%d.%d.%d", &ip_components[0], &ip_components[1], &ip_components[2], &ip_components[3]);
+	if (scan_result != 4){
+		printf("%s, %d: failed parsing %s as ipv4\n", __func__, __LINE__, server_ip.c_str());
+		exit(1);
+	}
+
+	for (int i =0;i < 4;i++){
+		ip_bytes[i] = ip_components[i];
+	}
+
+	auto receive_one_announcement_from = [client] (struct yakumo_discovery_client_event_game &out, uint32_t from){
+		while(true){
+			struct yakumo_discovery_client_event event = {};
+			yakumo_discovery_client_get_event(client, &event);
+			if (event.type == YAKUMO_DISCOVERY_CLIENT_EVENT_ERROR){
+				printf("%s, %d: client errored\n", __func__, __LINE__);
+				exit(1);
+			}
+			if (event.type != YAKUMO_DISCOVERY_CLIENT_EVENT_GAME){
+				sleep_ms(10);
+				continue;
+			}
+			if (event.game.addr != from){
+				sleep_ms(10);
+				continue;
+			}
+			out = event.game;
+		}
+	};
+
+	aemu_postoffice_server::config config;
+
+	std::list<announcement_expectation> expected_announcements;
+	expected_announcements.push_back({
+		"ULES01245",
+		config.metadata_name + " (" + "Gran Turismo" + ")",
+		config.adhocctl_port,
+		config.port,
+		2,
+		ip
+	});
+	expected_announcements.push_back({
+		"TEST12345",
+		config.metadata_name + "(" + "TEST12345" + ")",
+		config.adhocctl_port,
+		config.port,
+		2,
+		ip
+	});
+	expected_announcements.push_back({
+		"ULJM05800",
+		config.metadata_name + "(" + "ULJM05800" + ")",
+		config.adhocctl_port,
+		config.port,
+		0,
+		ip
+	});
+	expected_announcements.push_back({
+		"AEMU01234",
+		config.metadata_name,
+		config.adhocctl_port,
+		config.port,
+		4,
+		ip
+	});
+
+	uint32_t main_session_id = 0;
+
+	auto expected_announcements_copy = expected_announcements;
+	while(expected_announcements_copy.size() != 0 && !should_stop){
+		struct yakumo_discovery_client_event_game announcement;
+		receive_one_announcement_from(announcement, ip);
+
+		for (auto itr = expected_announcements_copy.begin(); itr != expected_announcements_copy.end();itr++){
+			if (strcmp(itr->product.c_str(), announcement.product) != 0){
+				continue;
+			}
+			if (strcmp(itr->name.c_str(), announcement.name) != 0){
+				continue;
+			}
+			if (itr->adhocctl_port != (int)announcement.adhocctl_port){
+				continue;
+			}
+			if (itr->relay_port != (int)announcement.relay_port){
+				continue;
+			}
+			if (itr->num_players != (int)announcement.num_players){
+				continue;
+			}
+			if (itr->addr != ip){
+				continue;
+			}
+			expected_announcements_copy.erase(itr);
+
+			if (strcmp(announcement.product, "AEMU01234") == 0){
+				main_session_id = announcement.session_id;
+			}
+
+			break;
+		}
+	}
+
+	char announcement_buf[sizeof(struct yakumo_discovery_client_announcement) + sizeof(struct yakumo_discovery_client_announcement_game)] = {0};
+	struct yakumo_discovery_client_announcement *force_id_change_announcement = (struct yakumo_discovery_client_announcement *)announcement_buf;
+	force_id_change_announcement->adhocctl_port = config.adhocctl_port;
+	force_id_change_announcement->relay_port = config.port;
+	force_id_change_announcement->num_games = 1;
+	snprintf(force_id_change_announcement->games[0].name, sizeof(force_id_change_announcement->games[0].name), "%s", "change your session id :)");
+	snprintf(force_id_change_announcement->games[0].product, sizeof(force_id_change_announcement->games[0].name), "%s", "AEMU01234");
+	force_id_change_announcement->games[0].num_players = 0;
+	force_id_change_announcement->games[0].session_id = main_session_id;
+
+	bool send_status = yakumo_discovery_client_send_announcement(client, force_id_change_announcement, ip, 27314);
+	if (!send_status){
+		printf("%s, %d: failed sending force id change announcement\n", __func__, __LINE__);
+		exit(1);
+	}
+
+	while(!should_stop){
+		struct yakumo_discovery_client_event_game announcement;
+		receive_one_announcement_from(announcement, ip);
+
+		if (strcmp(announcement.product, "AEMU01234") == 0 && main_session_id != announcement.session_id){
+			break;
+		}
+	}
+
+	struct yakumo_discovery_client_announcement *finish_announcement = (struct yakumo_discovery_client_announcement *)announcement_buf;
+	snprintf(finish_announcement->games[0].name, sizeof(finish_announcement->games[0].name), "%s", "you can stop now :)");
+
+	send_status = yakumo_discovery_client_send_announcement(client, force_id_change_announcement, ip, 27314);
+	if (!send_status){
+		printf("%s, %d: failed sending stop announcement\n", __func__, __LINE__);
+		exit(1);
+	}
+
+	destroy_yakumo_discovery_client(client);
+}
+
+void test_as_server(const std::string &server_ip){
+	std::vector<uint32_t> addresses(256);
+	int num_addresses = yakumo_discovery_client_get_ip_addresses(addresses.data(), addresses.size());
+	std::set<uint32_t> private_addresses;
+	for (int i = 0;i < num_addresses;i++){
+		if (yakumo_discovery_client_addr_is_local(addresses[i])){
+			private_addresses.insert(addresses[i]);
+		}
+	}
+
+	if (private_addresses.size() == 0){
+		printf("%s, %d: there is no address for testing\n", __func__, __LINE__);
+		exit(1);
+	}
+
+	aemu_postoffice_server::config config;
+	config.ip_addr = server_ip;
+	yakumo_discovery_client::Client client(config);
+
+	struct aemu_postoffice_adhocctl_server::snapshot adhocctl_snapshot;
+
+	// gran turismo
+	struct aemu_postoffice_adhocctl_server::snapshot_group adhocctl_snapshot_group;
+	adhocctl_snapshot_group.channel = 11;
+	adhocctl_snapshot_group.name = "race1";
+	adhocctl_snapshot_group.members.push_back("00:01:02:03:04:05");
+	adhocctl_snapshot_group.members.push_back("00:02:03:04:05:06");
+
+	struct aemu_postoffice_adhocctl_server::snapshot_game adhocctl_snapshot_game;
+	adhocctl_snapshot_game.game_code = "ULES01245";
+	adhocctl_snapshot_game.groups.insert_or_assign("11_race1", adhocctl_snapshot_group);
+
+	adhocctl_snapshot.games.insert_or_assign("ULES01245", adhocctl_snapshot_game);
+
+	// test
+	adhocctl_snapshot_group.channel = 11;
+	adhocctl_snapshot_group.name = "t";
+	adhocctl_snapshot_group.members.push_back("00:03:04:05:06:07");
+	adhocctl_snapshot_group.members.push_back("00:04:05:06:07:08");
+
+	adhocctl_snapshot_game.game_code = "TEST12345";
+	adhocctl_snapshot_game.groups.clear();
+	adhocctl_snapshot_game.groups.insert_or_assign("11_t", adhocctl_snapshot_group);
+
+	adhocctl_snapshot.games.insert_or_assign("TEST12345", adhocctl_snapshot_game);
+
+	// game db
+	struct aemu_postoffice_adhocctl_server::game_db game_db;
+	game_db.names.insert_or_assign("ULES01245", "Gran Turismo");
+
+	struct yakumo_discovery_client::outgoing_announcement outgoing_announcement = yakumo_discovery_client::announcements_from_snapshot(adhocctl_snapshot, game_db, config);
+
+	// append server announcement that we are going to add
+	struct yakumo_discovery_client::outgoing_announcement_game outgoing_announcement_game;
+	outgoing_announcement_game.name = config.metadata_name;
+	outgoing_announcement_game.product = "AEMU01234";
+	outgoing_announcement_game.num_players = 4;
+	outgoing_announcement_game.channel = 11;
+	outgoing_announcement.games.push_back(outgoing_announcement_game);
+
+	auto last_tick = std::chrono::high_resolution_clock::now();
+	while (!should_stop){
+		auto now = std::chrono::high_resolution_clock::now();
+		if (now - last_tick < std::chrono::milliseconds(100)){
+			sleep_ms(100);
+			continue;
+		}
+		last_tick = now;
+		client.update_outgoing_announcement(outgoing_announcement);
+		yakumo_discovery_client::ClientPumpStatus pump_status = client.pump();
+		if (pump_status != yakumo_discovery_client::ClientPumpStatus::SUCCESS){
+			printf("%s, %d: server pump failed\n", __func__, __LINE__);
+			exit(1);
+		}
+
+		auto incoming_announcements = client.get_announcements();
+		for (auto incoming_announcement : incoming_announcements){
+			if (incoming_announcement.second.name == std::string("you can stop now :)")){
+				printf("%s, %d: stop announcement received\n", __func__, __LINE__);
+				return;
+			}
+		}
+
+		sleep_ms(100);
+	}
+}
+
+enum class TestMode{
+	C_API,
+	CLIENT,
+	SERVER,
+};
+
+void print_usage(std::string program_name){
+	printf("usage: %s <option>\n", program_name.c_str());
+	printf("  C API self test\n");
+	printf("    %s\n", program_name.c_str());
+	printf("  run cpp server with a specific broadcast interface\n");
+	printf("    %s -s 192.168.1.2", program_name.c_str());
+	printf("  test against a server by ip address\n");
+	printf("    %s -c 192.168.1.2", program_name.c_str());
+}
+
+int main(int argc, char **argv){
+	signal(SIGTERM, sigterm_handler);
+	signal(SIGINT, sigterm_handler);
+
+	TestMode mode = TestMode::C_API;
+
+	std::string program_name = std::string(argv[0]);
+	std::string server_ip;
+
+	while(true){
+		int opt = getopt(argc, argv, "s:c:");
+		if (opt == -1){
+			break;
+		}
+		switch(opt){
+			case 's':{
+				if (mode != TestMode::C_API){
+					print_usage(program_name);
+					exit(1);
+				}
+				mode = TestMode::SERVER;
+				server_ip = std::string(optarg);
+			}
+			case 'c':{
+				if (mode != TestMode::C_API){
+					print_usage(program_name);
+					exit(1);
+				}
+				mode = TestMode::CLIENT;
+				server_ip = std::string(optarg);
+			}
+		}
+	}
+
+	switch(mode){
+		case TestMode::C_API:
+			test_c_api();
+			break;
+		case TestMode::CLIENT:
+			test_as_client(server_ip);
+			break;
+		case TestMode::SERVER:
+			test_as_server(server_ip);
+			break;
+		default:
+			printf("%s: unknown test mode %d\n", __func__, (int)mode);
+			exit(1);
+	}
 
 	printf("%s: test ok\n", __func__);
 
