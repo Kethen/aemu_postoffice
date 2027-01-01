@@ -276,7 +276,7 @@ static bool send_announcement(int fd, uint32_t to_addr, uint16_t to_port, int ve
 
 			for (int i = 0;i < announcement->num_games;i++){
 				snprintf(packet.name, sizeof(packet.name), announcement->games[i].name);
-				packet.num_players = announcement->games[i].num_players;
+				packet.num_players = announcement->games[i].num_players > 255 ? 255 : announcement->games[i].num_players;
 				packet.session_id = announcement->games[i].session_id;
 				snprintf(packet.product, sizeof(packet.product), "%s", announcement->games[i].product);
 

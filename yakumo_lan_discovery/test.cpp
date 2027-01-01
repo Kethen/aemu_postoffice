@@ -317,7 +317,7 @@ struct announcement_expectation{
 };
 
 void test_as_client(const std::string &server_ip){
-	void *client = create_yakumo_discovery_client(NULL, 0, 1, 27314);
+	void *client = create_yakumo_discovery_client(NULL, 0, 1, _htons(27314));
 	if (client == NULL){
 		printf("%s, %d: failed creating c client\n", __func__, __LINE__);
 		exit(1);
@@ -337,7 +337,7 @@ void test_as_client(const std::string &server_ip){
 	}
 
 	auto receive_one_announcement_from = [client] (struct yakumo_discovery_client_event_game &out, uint32_t from){
-		while(true){
+		while(!should_stop){
 			struct yakumo_discovery_client_event event = {};
 			yakumo_discovery_client_get_event(client, &event);
 			if (event.type == YAKUMO_DISCOVERY_CLIENT_EVENT_ERROR){
@@ -349,10 +349,12 @@ void test_as_client(const std::string &server_ip){
 				continue;
 			}
 			if (event.game.addr != from){
+				printf("from address %s != %s\n", get_address_string(event.game.addr).c_str(), get_address_string(from).c_str());
 				sleep_ms(10);
 				continue;
 			}
 			out = event.game;
+			return;
 		}
 	};
 
@@ -361,7 +363,7 @@ void test_as_client(const std::string &server_ip){
 	std::list<announcement_expectation> expected_announcements;
 	expected_announcements.push_back({
 		"ULES01245",
-		config.metadata_name + " (" + "Gran Turismo" + ")",
+		config.metadata_name,
 		config.adhocctl_port,
 		config.port,
 		2,
@@ -369,7 +371,7 @@ void test_as_client(const std::string &server_ip){
 	});
 	expected_announcements.push_back({
 		"TEST12345",
-		config.metadata_name + "(" + "TEST12345" + ")",
+		config.metadata_name,
 		config.adhocctl_port,
 		config.port,
 		2,
@@ -377,7 +379,7 @@ void test_as_client(const std::string &server_ip){
 	});
 	expected_announcements.push_back({
 		"ULJM05800",
-		config.metadata_name + "(" + "ULJM05800" + ")",
+		config.metadata_name,
 		config.adhocctl_port,
 		config.port,
 		0,
@@ -401,21 +403,27 @@ void test_as_client(const std::string &server_ip){
 
 		for (auto itr = expected_announcements_copy.begin(); itr != expected_announcements_copy.end();itr++){
 			if (strcmp(itr->product.c_str(), announcement.product) != 0){
+				printf("product %s != %s\n", itr->product.c_str(), announcement.product);
 				continue;
 			}
 			if (strcmp(itr->name.c_str(), announcement.name) != 0){
+				printf("name %s != %s\n", itr->name.c_str(), announcement.name);
 				continue;
 			}
 			if (itr->adhocctl_port != (int)announcement.adhocctl_port){
+				printf("adhocctl port %d != %d\n", itr->adhocctl_port, (int)announcement.adhocctl_port);
 				continue;
 			}
 			if (itr->relay_port != (int)announcement.relay_port){
+				printf("relay port %d != %d\n", itr->relay_port, (int)announcement.relay_port);
 				continue;
 			}
 			if (itr->num_players != (int)announcement.num_players){
+				printf("num players %d != %d\n", itr->num_players, (int)announcement.num_players);
 				continue;
 			}
 			if (itr->addr != ip){
+				printf("addr %s != %s\n", get_address_string(itr->addr).c_str(), get_address_string(ip).c_str());
 				continue;
 			}
 			expected_announcements_copy.erase(itr);
@@ -438,7 +446,7 @@ void test_as_client(const std::string &server_ip){
 	force_id_change_announcement->games[0].num_players = 0;
 	force_id_change_announcement->games[0].session_id = main_session_id;
 
-	bool send_status = yakumo_discovery_client_send_announcement(client, force_id_change_announcement, ip, 27314);
+	bool send_status = yakumo_discovery_client_send_announcement(client, force_id_change_announcement, ip, _htons(27314));
 	if (!send_status){
 		printf("%s, %d: failed sending force id change announcement\n", __func__, __LINE__);
 		exit(1);
@@ -456,7 +464,7 @@ void test_as_client(const std::string &server_ip){
 	struct yakumo_discovery_client_announcement *finish_announcement = (struct yakumo_discovery_client_announcement *)announcement_buf;
 	snprintf(finish_announcement->games[0].name, sizeof(finish_announcement->games[0].name), "%s", "you can stop now :)");
 
-	send_status = yakumo_discovery_client_send_announcement(client, force_id_change_announcement, ip, 27314);
+	send_status = yakumo_discovery_client_send_announcement(client, force_id_change_announcement, ip, _htons(27314));
 	if (!send_status){
 		printf("%s, %d: failed sending stop announcement\n", __func__, __LINE__);
 		exit(1);
@@ -502,6 +510,7 @@ void test_as_server(const std::string &server_ip){
 	// test
 	adhocctl_snapshot_group.channel = 11;
 	adhocctl_snapshot_group.name = "t";
+	adhocctl_snapshot_group.members.clear();
 	adhocctl_snapshot_group.members.push_back("00:03:04:05:06:07");
 	adhocctl_snapshot_group.members.push_back("00:04:05:06:07:08");
 
@@ -517,6 +526,8 @@ void test_as_server(const std::string &server_ip){
 
 	struct yakumo_discovery_client::outgoing_announcement outgoing_announcement = yakumo_discovery_client::announcements_from_snapshot(adhocctl_snapshot, game_db, config);
 
+	#if 0
+	// currently appended during snapshot -> announcement conversion, not 100% sure if it's a food place to do so
 	// append server announcement that we are going to add
 	struct yakumo_discovery_client::outgoing_announcement_game outgoing_announcement_game;
 	outgoing_announcement_game.name = config.metadata_name;
@@ -524,6 +535,7 @@ void test_as_server(const std::string &server_ip){
 	outgoing_announcement_game.num_players = 4;
 	outgoing_announcement_game.channel = 11;
 	outgoing_announcement.games.push_back(outgoing_announcement_game);
+	#endif
 
 	auto last_tick = std::chrono::high_resolution_clock::now();
 	while (!should_stop){
@@ -563,9 +575,9 @@ void print_usage(std::string program_name){
 	printf("  C API self test\n");
 	printf("    %s\n", program_name.c_str());
 	printf("  run cpp server with a specific broadcast interface\n");
-	printf("    %s -s 192.168.1.2", program_name.c_str());
+	printf("    %s -s 192.168.1.2\n", program_name.c_str());
 	printf("  test against a server by ip address\n");
-	printf("    %s -c 192.168.1.2", program_name.c_str());
+	printf("    %s -c 192.168.1.2\n", program_name.c_str());
 }
 
 int main(int argc, char **argv){
@@ -585,19 +597,28 @@ int main(int argc, char **argv){
 		switch(opt){
 			case 's':{
 				if (mode != TestMode::C_API){
+					printf("2\n");
 					print_usage(program_name);
 					exit(1);
 				}
 				mode = TestMode::SERVER;
 				server_ip = std::string(optarg);
+				break;
 			}
 			case 'c':{
 				if (mode != TestMode::C_API){
+					printf("3\n");
 					print_usage(program_name);
 					exit(1);
 				}
 				mode = TestMode::CLIENT;
 				server_ip = std::string(optarg);
+				break;
+			}
+			default:{
+				printf("1\n");
+				print_usage(program_name);
+				exit(1);
 			}
 		}
 	}

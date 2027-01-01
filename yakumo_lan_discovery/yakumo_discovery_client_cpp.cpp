@@ -13,7 +13,9 @@
 
 #define DEFAULT_ADHOCCTL_CHANNEL 11
 #define SHOW_CHANNEL 0
+#define SHOW_GAME_NAME 0
 #define GLOBAL_MAX_NUM_ANNOUNCEMENTS 8192
+#define AEMU_PRODUCT "AEMU01234"
 
 using namespace aemu_postoffice_server;
 
@@ -39,6 +41,7 @@ struct outgoing_announcement announcements_from_snapshot(const struct aemu_posto
 
 	std::unordered_set<std::string> forced_products = config.yakumo_discovery_force_broadcast_games;
 
+	int total_players = 0;
 	for (auto &game : snapshot.games){
 		std::string name_from_db = game.first;
 		auto name = game_db.names.find(game.first);
@@ -50,18 +53,25 @@ struct outgoing_announcement announcements_from_snapshot(const struct aemu_posto
 
 		for (auto &group : game.second.groups){
 			struct outgoing_announcement_game new_game;
+			#if SHOW_GAME_NAME
 			char name_buf[128] = {0};
-			#if SHOW_CHANNEL
-			snprintf(name_buf, sizeof(name_buf), "%s (%s - %d)", config.metadata_name.c_str(), name_from_db.c_str(), group.second.channel);
-			#else
-			snprintf(name_buf, sizeof(name_buf), "%s (%s)", config.metadata_name.c_str(), name_from_db.c_str());
-			#endif
+				#if SHOW_CHANNEL
+				snprintf(name_buf, sizeof(name_buf), "%s (%s - %d)", config.metadata_name.c_str(), name_from_db.c_str(), group.second.channel);
+				#else
+				snprintf(name_buf, sizeof(name_buf), "%s (%s)", config.metadata_name.c_str(), name_from_db.c_str());
+				#endif
 			new_game.name = std::string(name_buf);
+			#else
+			new_game.name = config.metadata_name;
+			#endif
+
 			new_game.product = game.first;
 			new_game.num_players = group.second.members.size();
 			new_game.channel = group.second.channel;
 
 			ret.games.push_back(new_game);
+
+			total_players += group.second.members.size();
 		}
 	}
 
@@ -75,19 +85,32 @@ struct outgoing_announcement announcements_from_snapshot(const struct aemu_posto
 		std::string key = make_game_key(product, DEFAULT_ADHOCCTL_CHANNEL);
 
 		struct outgoing_announcement_game new_game;
+		#if SHOW_GAME_NAME
 		char name_buf[128] = {0};
-		#if SHOW_CHANNEL
-		snprintf(name_buf, sizeof(name_buf), "%s (%s - %d)", config.metadata_name.c_str(), name_from_db.c_str(), DEFAULT_ADHOCCTL_CHANNEL);
-		#else
-		snprintf(name_buf, sizeof(name_buf), "%s (%s)", config.metadata_name.c_str(), name_from_db.c_str());
-		#endif
+			#if SHOW_CHANNEL
+			snprintf(name_buf, sizeof(name_buf), "%s (%s - %d)", config.metadata_name.c_str(), name_from_db.c_str(), DEFAULT_ADHOCCTL_CHANNEL);
+			#else
+			snprintf(name_buf, sizeof(name_buf), "%s (%s)", config.metadata_name.c_str(), name_from_db.c_str());
+			#endif
 		new_game.name = std::string(name_buf);
+		#else
+		new_game.name = config.metadata_name;
+		#endif
+
 		new_game.product = product;
 		new_game.num_players = 0;
 		new_game.channel = DEFAULT_ADHOCCTL_CHANNEL;
 
 		ret.games.push_back(new_game);
 	}
+
+	struct outgoing_announcement_game new_game;
+	new_game.name = config.metadata_name;
+	new_game.product = AEMU_PRODUCT;
+	new_game.channel = DEFAULT_ADHOCCTL_CHANNEL;
+	new_game.num_players = total_players;
+
+	ret.games.push_back(new_game);
 
 	return ret;
 }
@@ -136,6 +159,15 @@ static std::unordered_set<uint32_t> get_broadcast_addresses(const std::string &b
 	return broadcast_addresses;
 }
 
+static uint16_t _htons(uint16_t host){
+	uint8_t *host_bytes = (uint8_t *)&host;
+	uint16_t ret = 0;
+	uint8_t *ret_bytes = (uint8_t *)&ret;
+	ret_bytes[0] = host_bytes[1];
+	ret_bytes[1] = host_bytes[0];
+	return ret;
+}
+
 Client::Client(const struct aemu_postoffice_server::config &config){
 	broadcast_addresses = get_broadcast_addresses(config.ip_addr);
 	std::vector<uint32_t> broadcast_address_vector(broadcast_addresses.size());
@@ -153,7 +185,7 @@ Client::Client(const struct aemu_postoffice_server::config &config){
 	this->config = config;
 	last_broadcast = std::chrono::high_resolution_clock::now();
 
-	c_client = create_yakumo_discovery_client(broadcast_address_vector.data(), broadcast_address_vector.size(), 1, config.yakumo_discovery_port);
+	c_client = create_yakumo_discovery_client(broadcast_address_vector.data(), broadcast_address_vector.size(), 1, _htons(config.yakumo_discovery_port));
 	if (c_client == NULL){
 		LOG("YAKUMO LAN DISCOVERY: c client creation failed\n");
 		dead = true;
