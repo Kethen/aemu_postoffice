@@ -63,7 +63,7 @@ enum class ClientPumpStatus{
 
 class Client{
 	public:
-		Client(const struct aemu_postoffice_server::config &config);
+		Client(const struct aemu_postoffice_server::config &config, bool override_broadcast_addresses = false, const std::unordered_set<std::string> &broadcast_addresses_override = std::unordered_set<std::string>());
 		~Client();
 		void update_outgoing_announcement(const struct outgoing_announcement &outgoing_announcement);
 		std::unordered_map<uint32_t, struct incoming_announcement> get_announcements();

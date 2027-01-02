@@ -7,6 +7,7 @@
 #include <random>
 
 #include "../server_cpp/native_socket.h"
+#include "../server_cpp/common.h"
 #include "log.h"
 #include "yakumo_discovery_client.h"
 #include "yakumo_discovery_client_cpp.h"
@@ -171,6 +172,19 @@ static std::unordered_set<uint32_t> get_broadcast_addresses(const std::string &b
 	return broadcast_addresses;
 }
 
+static std::unordered_set<uint32_t> parse_broadcast_addresses(const std::unordered_set<std::string> &broadcast_addresses_override){
+	std::unordered_set<uint32_t> ret;
+	for (const auto &address : broadcast_addresses_override){
+		uint8_t addr_buf[16] = {0};
+		AddrFamily addr_family = get_ip6_bytes(address, addr_buf);
+		if (addr_family != AddrFamily::IPV4){
+			continue;
+		}
+		ret.insert(*(uint32_t *)&addr_buf[12]);
+	}
+	return ret;
+}
+
 static uint16_t _htons(uint16_t host){
 	uint8_t *host_bytes = (uint8_t *)&host;
 	uint16_t ret = 0;
@@ -180,8 +194,13 @@ static uint16_t _htons(uint16_t host){
 	return ret;
 }
 
-Client::Client(const struct aemu_postoffice_server::config &config){
-	broadcast_addresses = get_broadcast_addresses(config.ip_addr);
+Client::Client(const struct aemu_postoffice_server::config &config, bool override_broadcast_addresses, const std::unordered_set<std::string> &broadcast_addresses_override){
+	if (override_broadcast_addresses){
+		broadcast_addresses = parse_broadcast_addresses(broadcast_addresses_override);
+	} else {
+		broadcast_addresses = get_broadcast_addresses(config.ip_addr);
+	}
+
 	std::vector<uint32_t> broadcast_address_vector(broadcast_addresses.size());
 	int offset = 0;
 	for (const auto &broadcast_address : broadcast_addresses){
