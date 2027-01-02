@@ -215,11 +215,11 @@ int native_get_system_ipv4(struct native_adapter_ipv4 *out_buf, int num_addresse
 		}
 		#endif
 		#ifdef AF_LINK
-		struct sockaddr_dl *addrdl = (struct sockaddr_dl *)cur->ifa_data;
+		struct sockaddr_dl *addrdl = (struct sockaddr_dl *)cur->ifa_addr;
 		if (addrdl != NULL && addrdl->sdl_family == AF_LINK){
 			for (int i = 0;i < offset;i++){
 				if (strcmp(cur->ifa_name, out_buf[i].adapter_name) == 0 && addrdl->sdl_alen >= 6){
-					memcpy(out_buf[i].mac_addr, addrdl->sdl_data, 6);
+					memcpy(out_buf[i].mac_addr, &addrdl->sdl_data[addrdl->sdl_nlen], 6);
 					// don't break here, there can be more than one
 				}
 			}
