@@ -64,8 +64,9 @@ bool yakumo_discovery_client_broadcast_announcement(void *handle, const struct y
 void destroy_yakumo_discovery_client(void *handle);
 
 struct yakumo_discovery_client_adapter_ipv4{
-	char adapter_name[256];
 	uint32_t addr;
+	char adapter_name[256];
+	uint8_t mac_addr[6];
 };
 
 // helper functions to grab a list of local ip addresses on the system

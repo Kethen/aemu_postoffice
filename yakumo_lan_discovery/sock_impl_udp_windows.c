@@ -205,6 +205,7 @@ int native_get_system_ipv4(struct native_adapter_ipv4 *out_buf, int num_addresse
 			wcstombs(out_buf[offset].adapter_name, cur_adapter->FriendlyName, sizeof(out_buf[offset].adapter_name));
 			out_buf[offset].adapter_name[sizeof(out_buf[offset].adapter_name) - 1] = '\0';
 			out_buf[offset].addr = addr4->sin_addr.s_addr;
+			memcpy(out_buf[offset].mac_addr, cur_adapter->PhysicalAddress, 6);
 			offset++;
 			cur_address = cur_address->Next;
 		}

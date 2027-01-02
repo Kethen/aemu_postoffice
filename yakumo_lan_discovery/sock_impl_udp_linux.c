@@ -6,6 +6,7 @@
 #include <errno.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <linux/if_packet.h>
 
 #include <string.h>
 #include <stdlib.h>
@@ -183,12 +184,26 @@ int native_get_system_ipv4(struct native_adapter_ipv4 *out_buf, int num_addresse
 	int offset = 0;
 	while(cur != NULL && offset < num_addresses){
 		struct sockaddr_in *addr4 = (struct sockaddr_in *)cur->ifa_addr;
-		if (addr4->sin_family == AF_INET){
+		if (addr4 != NULL && addr4->sin_family == AF_INET){
 			snprintf(out_buf[offset].adapter_name, sizeof(out_buf[offset].adapter_name), "%s", cur->ifa_name);
 			out_buf[offset].addr = addr4->sin_addr.s_addr;
 			offset++;
 		}
 
+		cur = cur->ifa_next;
+	}
+
+	cur = addrs;
+	while(cur != NULL){
+		struct sockaddr_ll *addrll = (struct sockaddr_ll *)cur->ifa_addr;
+		if (addrll != NULL && addrll->sll_family == AF_PACKET){
+			for (int i = 0;i < offset;i++){
+				if (strcmp(cur->ifa_name, out_buf[i].adapter_name) == 0){
+					memcpy(out_buf[i].mac_addr, addrll->sll_addr, 6);
+					// don't break here, there can be more than one
+				}
+			}
+		}
 		cur = cur->ifa_next;
 	}
 

@@ -16,8 +16,9 @@ int native_sendto(int fd, const char *buf, int size, const struct aemu_postoffic
 int native_close_udp_sock(int fd);
 
 struct native_adapter_ipv4{
-	char adapter_name[256];
 	uint32_t addr;
+	char adapter_name[256];
+	uint8_t mac_addr[6];
 };
 
 int native_get_system_ipv4(struct native_adapter_ipv4 *out_buf, int num_addresses); // returns -1 on error, otherwise number of addresses filled into the out buffer

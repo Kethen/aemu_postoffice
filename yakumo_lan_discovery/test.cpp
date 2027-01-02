@@ -43,6 +43,12 @@ std::string get_address_string(uint32_t addr){
 	return std::string(buf);
 }
 
+std::string get_mac_address_string(uint8_t *mac){
+	char buf[128] = {0};
+	snprintf(buf, sizeof(buf), "%02x:%02x:%02x:%02x:%02x:%02x", (int)mac[0], (int)mac[1], (int)mac[2], (int)mac[3], (int)mac[4], (int)mac[5]);
+	return std::string(buf);
+}
+
 void sleep_ms(uint64_t ms){
 	std::this_thread::sleep_for(std::chrono::milliseconds(ms));
 }
@@ -56,7 +62,7 @@ void test_c_api(){
 	}
 
 	for (int i = 0;i < num_addresses; i++){
-		printf("%s: %s on %s\n", __func__, get_address_string(addresses[i].addr).c_str(), addresses[i].adapter_name);
+		printf("%s: %s on %s %s\n", __func__, get_address_string(addresses[i].addr).c_str(), addresses[i].adapter_name, get_mac_address_string(addresses[i].mac_addr).c_str());
 	}
 
 	std::vector<uint32_t> private_addresses;
