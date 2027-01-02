@@ -9,6 +9,7 @@
 
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 #include "../client/log_impl.h"
 #include "sock_impl_udp.h"
@@ -170,7 +171,7 @@ int native_close_udp_sock(int fd){
 	return close(fd);
 }
 
-int native_get_system_ipv4(uint32_t *out_buf, int num_addresses){
+int native_get_system_ipv4(struct native_adapter_ipv4 *out_buf, int num_addresses){
 	struct ifaddrs *addrs;
 	int get_status = getifaddrs(&addrs);
 	if (get_status < 0){
@@ -183,7 +184,8 @@ int native_get_system_ipv4(uint32_t *out_buf, int num_addresses){
 	while(cur != NULL && offset < num_addresses){
 		struct sockaddr_in *addr4 = (struct sockaddr_in *)cur->ifa_addr;
 		if (addr4->sin_family == AF_INET){
-			out_buf[offset] = addr4->sin_addr.s_addr;
+			snprintf(out_buf[offset].adapter_name, sizeof(out_buf[offset].adapter_name), "%s", cur->ifa_name);
+			out_buf[offset].addr = addr4->sin_addr.s_addr;
 			offset++;
 		}
 

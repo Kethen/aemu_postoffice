@@ -8,6 +8,7 @@
 
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 #include "../client/log_impl.h"
 #include "sock_impl_udp.h"
@@ -186,7 +187,7 @@ int native_close_udp_sock(int fd){
 	return closesocket(fd);
 }
 
-int native_get_system_ipv4(uint32_t *out_buf, int num_addresses){
+int native_get_system_ipv4(struct native_adapter_ipv4 *out_buf, int num_addresses){
 	IP_ADAPTER_ADDRESSES adapters[256] = {0};
 	ULONG adapters_buf_size = sizeof(adapters);
 	ULONG get_status = GetAdaptersAddresses(AF_INET, 0, NULL, adapters, &adapters_buf_size);
@@ -201,7 +202,9 @@ int native_get_system_ipv4(uint32_t *out_buf, int num_addresses){
 		IP_ADAPTER_UNICAST_ADDRESS *cur_address = cur_adapter->FirstUnicastAddress;
 		while (cur_address != NULL && offset < num_addresses){
 			struct sockaddr_in *addr4 = (struct sockaddr_in *)cur_address->Address.lpSockaddr;
-			out_buf[offset] = addr4->sin_addr.s_addr;
+			wcstombs(out_buf[offset].adapter_name, cur_adapter->FriendlyName, sizeof(out_buf[offset].adapter_name));
+			out_buf[offset].adapter_name[sizeof(out_buf[offset].adapter_name) - 1] = '\0';
+			out_buf[offset].addr = addr4->sin_addr.s_addr;
 			offset++;
 			cur_address = cur_address->Next;
 		}

@@ -351,8 +351,9 @@ void destroy_yakumo_discovery_client(void *handle){
 	free_yakumo_discovery_client(client);
 }
 
-int yakumo_discovery_client_get_ip_addresses(uint32_t *out_buf, int num_addresses){
-	return native_get_system_ipv4(out_buf, num_addresses);
+int yakumo_discovery_client_get_ip_addresses(struct yakumo_discovery_client_adapter_ipv4 *out_buf, int num_addresses){
+	_Static_assert(sizeof(struct yakumo_discovery_client_adapter_ipv4) == sizeof(struct native_adapter_ipv4), "struct yakumo_discovery_client_adapter_ipv4 and struct native_adapter_ipv4 are not the same struct\n");
+	return native_get_system_ipv4((struct native_adapter_ipv4 *)out_buf, num_addresses);
 }
 
 struct network {

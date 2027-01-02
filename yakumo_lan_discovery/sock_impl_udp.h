@@ -14,5 +14,11 @@ int native_open_udp_sock(bool ipv6, bool broadcast, const struct aemu_postoffice
 int native_recvfrom(int fd, char *buf, int size, struct aemu_postoffice_sock_addr *addr4, struct aemu_postoffice_sock6_addr *addr6);
 int native_sendto(int fd, const char *buf, int size, const struct aemu_postoffice_sock_addr *addr4, const struct aemu_postoffice_sock6_addr *addr6);
 int native_close_udp_sock(int fd);
-int native_get_system_ipv4(uint32_t *out_buf, int num_addresses); // returns -1 on error, otherwise number of addresses filled into the out buffer
+
+struct native_adapter_ipv4{
+	char adapter_name[256];
+	uint32_t addr;
+};
+
+int native_get_system_ipv4(struct native_adapter_ipv4 *out_buf, int num_addresses); // returns -1 on error, otherwise number of addresses filled into the out buffer
 uint32_t native_get_return_ipv4(uint32_t to_addr);

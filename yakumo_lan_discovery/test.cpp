@@ -48,11 +48,15 @@ void sleep_ms(uint64_t ms){
 }
 
 void test_c_api(){
-	uint32_t addresses[256];
-	int num_addresses = yakumo_discovery_client_get_ip_addresses(addresses, ARRAY_SIZE(addresses));
+	std::vector<struct yakumo_discovery_client_adapter_ipv4> addresses(256);
+	int num_addresses = yakumo_discovery_client_get_ip_addresses(addresses.data(), addresses.size());
 	if (num_addresses <= 0){
 		printf("%s, %d: address fetch failed\n", __func__, __LINE__);
 		exit(1);
+	}
+
+	for (int i = 0;i < num_addresses; i++){
+		printf("%s: %s on %s\n", __func__, get_address_string(addresses[i].addr).c_str(), addresses[i].adapter_name);
 	}
 
 	std::vector<uint32_t> private_addresses;
@@ -60,9 +64,9 @@ void test_c_api(){
 		if (private_addresses.size() == 20){
 			break;
 		}
-		if (yakumo_discovery_client_addr_is_local(addresses[i])){
-			private_addresses.push_back(addresses[i]);
-			printf("%s: running testing on %s\n", __func__, get_address_string(addresses[i]).c_str());
+		if (yakumo_discovery_client_addr_is_local(addresses[i].addr)){
+			private_addresses.push_back(addresses[i].addr);
+			printf("%s: running testing on %s\n", __func__, get_address_string(addresses[i].addr).c_str());
 		}
 	}
 
@@ -474,12 +478,12 @@ void test_as_client(const std::string &server_ip){
 }
 
 void test_as_server(const std::string &server_ip){
-	std::vector<uint32_t> addresses(256);
+	std::vector<struct yakumo_discovery_client_adapter_ipv4> addresses(256);
 	int num_addresses = yakumo_discovery_client_get_ip_addresses(addresses.data(), addresses.size());
 	std::set<uint32_t> private_addresses;
 	for (int i = 0;i < num_addresses;i++){
-		if (yakumo_discovery_client_addr_is_local(addresses[i])){
-			private_addresses.insert(addresses[i]);
+		if (yakumo_discovery_client_addr_is_local(addresses[i].addr)){
+			private_addresses.insert(addresses[i].addr);
 		}
 	}
 

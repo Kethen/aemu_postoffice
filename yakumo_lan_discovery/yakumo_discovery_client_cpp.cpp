@@ -138,7 +138,7 @@ static std::unordered_set<uint32_t> get_broadcast_addresses(const std::string &b
 		return broadcast_addresses;
 	}
 
-	std::vector<uint32_t> addresses(256);
+	std::vector<struct yakumo_discovery_client_adapter_ipv4> addresses(256);
 	int num_addresses = yakumo_discovery_client_get_ip_addresses(addresses.data(), addresses.size());
 
 	static const uint8_t ipv6_any[16] = {0};
@@ -151,7 +151,7 @@ static std::unordered_set<uint32_t> get_broadcast_addresses(const std::string &b
 			is_any = true;
 		} else if (yakumo_discovery_client_addr_is_local(ipv4)){
 			for (int i = 0;i < num_addresses;i++){
-				if (ipv4 == addresses[i]){
+				if (ipv4 == addresses[i].addr){
 					broadcast_addresses.insert(ipv4);
 					break;
 				}
@@ -163,8 +163,8 @@ static std::unordered_set<uint32_t> get_broadcast_addresses(const std::string &b
 
 	if (is_any){
 		for (int i = 0;i < num_addresses;i++){
-			if (yakumo_discovery_client_addr_is_local(addresses[i])){
-				broadcast_addresses.insert(addresses[i]);
+			if (yakumo_discovery_client_addr_is_local(addresses[i].addr)){
+				broadcast_addresses.insert(addresses[i].addr);
 			}
 		}
 	}
