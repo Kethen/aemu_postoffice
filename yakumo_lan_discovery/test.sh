@@ -6,7 +6,12 @@ CPP_SRC="test yakumo_discovery_client_cpp ../server_cpp/native_socket_linux ../s
 CC=gcc
 CPPC=g++
 
-CFLAGS="-Wall -g -O0 -fsanitize=address"
+if [ "$uname" == Linux ]
+then
+	CFLAGS="-Wall -g -O0 -fsanitize=address"
+else
+	CFLAGS="-Wall -g -O0"
+fi
 CPPFLAGS="-std=c++20"
 
 OBJ=""
