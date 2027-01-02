@@ -6,7 +6,15 @@
 #include <errno.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <net/if.h>
+
+#ifdef __linux__
 #include <linux/if_packet.h>
+#endif
+
+#if defined(__APPLE__) || defined(__FreeBSD__)
+#include <net/if_dl.h>
+#endif
 
 #include <string.h>
 #include <stdlib.h>
@@ -195,6 +203,7 @@ int native_get_system_ipv4(struct native_adapter_ipv4 *out_buf, int num_addresse
 
 	cur = addrs;
 	while(cur != NULL){
+		#ifdef AF_PACKET
 		struct sockaddr_ll *addrll = (struct sockaddr_ll *)cur->ifa_addr;
 		if (addrll != NULL && addrll->sll_family == AF_PACKET){
 			for (int i = 0;i < offset;i++){
@@ -204,6 +213,18 @@ int native_get_system_ipv4(struct native_adapter_ipv4 *out_buf, int num_addresse
 				}
 			}
 		}
+		#endif
+		#ifdef AF_LINK
+		struct sockaddr_dl *addrdl = (struct sockaddr_dl *)cur->ifa_data;
+		if (addrdl != NULL && addrdl->sdl_family == AF_LINK){
+			for (int i = 0;i < offset;i++){
+				if (strcmp(cur->ifa_name, out_buf[i].adapter_name) == 0 && addrdl->sdl_alen >= 6){
+					memcpy(out_buf[i].mac_addr, addrdl->sdl_data, 6);
+					// don't break here, there can be more than one
+				}
+			}
+		}
+		#endif
 		cur = cur->ifa_next;
 	}
 
